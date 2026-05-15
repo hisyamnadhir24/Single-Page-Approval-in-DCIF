@@ -1,0 +1,2521 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dcif — Customer Information File</title>
+<style>
+/*
+  MAYBANK COLOUR PALETTE
+  #0f2741  Deep Navy
+  #000000  Pure Black
+  #fdffff  Off-White
+  #e8e8e7  Light Grey
+  #797979  Mid Grey
+  #0001fe  Vivid Blue
+  #ffe27a  Light Gold
+  #9b7802  Dark Gold
+  #02ca06  Maybank Green
+  #984906  Burnt Orange
+  #4a7783  Teal
+  #97607b  Mauve
+*/
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;font-size:13px;background:#d6d4cd;padding:16px;min-height:100vh}
+.app{max-width:1140px;margin:0 auto}
+
+/* TOPBAR */
+.topbar{background:#0f2741;padding:11px 18px;display:flex;align-items:center;justify-content:space-between;border-radius:10px 10px 0 0;gap:12px}
+.topbar-left{display:flex;align-items:center;gap:14px}
+.topbar-logo{font-size:16px;font-weight:700;color:#ffe27a;letter-spacing:.5px}
+.topbar-title{font-size:13px;font-weight:500;color:#fdffff;opacity:.85}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.cif-info{text-align:right}
+.cif-num{font-size:12px;color:#ffe27a;font-weight:600;letter-spacing:.3px}
+.cif-name{font-size:11px;color:#a8c4d8;margin-top:1px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#02ca06;flex-shrink:0;box-shadow:0 0 0 2px rgba(2,202,6,.25)}
+
+/* MAIN TABS */
+.main-tabs{display:flex;background:#0a1e33;overflow-x:auto;gap:0;scrollbar-width:none}
+.main-tabs::-webkit-scrollbar{display:none}
+.main-tab{padding:9px 13px;font-size:11.5px;color:#7fa3c0;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;border-right:1px solid rgba(255,255,255,.05);transition:all .15s;flex-shrink:0;font-weight:500}
+.main-tab:hover:not(.active){color:#c8dfe8;background:rgba(255,255,255,.04)}
+.main-tab.active{color:#fdffff;border-bottom-color:#0001fe;background:#0f2741}
+.main-tab.atab{color:#ffe27a}
+.main-tab.atab.active{border-bottom-color:#ffe27a}
+
+/* SUB TABS */
+.sub-tabs{display:flex;background:#e8e8e7;border-bottom:1px solid #c8c8c7;overflow-x:auto;scrollbar-width:none}
+.sub-tabs::-webkit-scrollbar{display:none}
+.sub-tab{padding:7px 13px;font-size:11.5px;color:#797979;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;transition:all .15s;flex-shrink:0}
+.sub-tab:hover:not(.active){color:#0f2741;background:#dddcdb}
+.sub-tab.active{color:#0001fe;border-bottom-color:#0001fe;font-weight:600;background:#fdffff}
+
+/* CONTENT */
+.content{background:#fdffff;border:1px solid #e8e8e7;border-top:none}
+.section{padding:14px 18px;border-bottom:1px solid #efefee}
+.section:last-child{border-bottom:none}
+.section-title{font-size:10.5px;font-weight:700;color:#9b7802;text-transform:uppercase;letter-spacing:.9px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.section-title::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,#ffe27a33,transparent)}
+
+/* GRID FIELDS */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:10px 14px}
+.grid-3{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.field{display:flex;flex-direction:column;gap:3px}
+.field label{font-size:10.5px;color:#797979;letter-spacing:.2px}
+.field-val{font-size:13px;color:#000000;font-weight:500;padding:5px 0;border-bottom:1px solid #e8e8e7;min-height:26px;transition:color .15s}
+.field-val.empty{color:#c0c0bf;font-weight:400;font-style:italic;font-size:12px}
+.field-val.badge-wrap{border-bottom:none;padding:0}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-active{background:#d6f5d6;color:#027005}
+.badge-ind{background:#dce8f7;color:#0f2741}
+
+/* PANEL */
+.panel{display:none}
+.panel.active{display:block}
+.empty-tab{text-align:center;padding:48px 20px;color:#797979;font-size:13px}
+.empty-tab i{font-size:32px;display:block;margin-bottom:10px;opacity:.35}
+
+/* ACTION BAR */
+.actions{padding:11px 18px;display:flex;gap:8px;background:#0f2741;border-radius:0 0 10px 10px}
+.act-btn{padding:7px 15px;border-radius:7px;border:1px solid #ffe27a;background:transparent;color:#ffe27a;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+.act-btn:hover{background:#ffe27a;color:#0f2741}
+
+/* ECM TABLE */
+.ecm-table-wrap{overflow-x:auto}
+.ecm-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.ecm-table thead tr{background:#0f2741}
+.ecm-table thead th{padding:9px 13px;text-align:left;font-size:11px;font-weight:600;color:#ffe27a;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap}
+.ecm-table thead th:first-child{border-radius:0;width:40px;text-align:center}
+.ecm-table tbody tr{border-bottom:1px solid #e8e8e7;transition:background .1s}
+.ecm-table tbody tr:last-child{border-bottom:none}
+.ecm-table tbody tr:hover{background:#f8f8f7}
+.ecm-table td{padding:9px 13px;color:#000;vertical-align:middle}
+.ecm-table td:first-child{text-align:center;color:#797979;font-size:11px}
+.ecm-status{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.ecm-done{background:#d6f5d6;color:#027005}
+.ecm-pending{background:#fff3d6;color:#9b7802}
+.ecm-link{color:#0001fe;text-decoration:none;font-size:12px}
+.ecm-link:hover{text-decoration:underline}
+
+/* ── APPROVAL — redesigned clean version ── */
+
+/* Banner */
+.apv-banner{
+  padding:12px 20px;
+  background:#fffbf0;
+  border-bottom:2px solid #ffe27a;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.apv-pill{
+  background:#ffe27a;color:#7a4e00;
+  font-size:11.5px;padding:4px 13px;border-radius:20px;
+  font-weight:700;border:1.5px solid #e5c44e;
+  white-space:nowrap;letter-spacing:.2px;flex-shrink:0;
+}
+.apv-banner p{font-size:12.5px;color:#5a3e00;flex:1;line-height:1.5}
+.apv-banner b{font-weight:700;color:#0f2741}
+
+/* Table wrapper */
+.apv-table-wrap{overflow-x:auto;border-bottom:1px solid #e0e0df}
+.apv-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.apv-table colgroup col.col-field{width:230px}
+.apv-table colgroup col.col-before{width:auto}
+.apv-table colgroup col.col-after{width:auto}
+
+/* Column headers — split-tinted */
+.apv-table thead tr{background:#fdffff}
+.apv-table thead th{
+  padding:11px 16px;font-size:10.5px;font-weight:700;
+  letter-spacing:.7px;text-transform:uppercase;text-align:left;
+  border-bottom:2px solid #e0e0df;
+}
+.apv-table thead th.th-field{
+  background:#f5f5f4;color:#555;
+  border-right:1px solid #e0e0df;
+}
+.apv-table thead th.th-before{
+  background:#eef3f9;color:#375b7a;
+  border-right:1px solid #d4e1ed;
+}
+.apv-table thead th.th-after{
+  background:#edf8ee;color:#1e6b22;
+}
+
+/* Section header rows */
+.apv-table tr.section-row td{
+  background:#ecedee;
+  padding:8px 16px;
+  font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1px;
+  color:#0f2741;border-right:none;
+  border-top:3px solid #0f2741;
+  border-bottom:1px solid #d0d0cf;
+}
+
+/* Data rows */
+.apv-table tbody tr.data-row{border-bottom:1px solid #ebebea;transition:background .1s}
+.apv-table tbody tr.data-row:hover{background:#f5f7fa}
+.apv-table td{padding:10px 16px;vertical-align:middle;border-right:1px solid #ebebea;word-break:break-word}
+.apv-table td:last-child{border-right:none}
+
+/* Field column — unchanged */
+.apv-table td.td-field{font-size:12.5px;color:#4a4a4a;font-weight:400;background:#fafafa}
+
+/* Unchanged value cells */
+.apv-table tr.data-row:not(.chg-row) td.td-before,
+.apv-table tr.data-row:not(.chg-row) td.td-after{
+  font-size:13px;color:#222;background:#fdffff;
+}
+
+/* Changed row — field label */
+.apv-table tr.chg-row td.td-field{
+  color:#984906;font-weight:700;font-size:12.5px;background:#fffaf4;
+}
+/* Changed row — before (strikethrough, rose) */
+.apv-table tr.chg-row td.td-before{
+  background:#fdf2f7;color:#7a3a5e;font-size:13px;
+  text-decoration:line-through;text-decoration-color:#b06090;text-decoration-thickness:1.5px;
+}
+/* Changed row — after (green, bold) */
+.apv-table tr.chg-row td.td-after{
+  background:#edfaed;color:#186d1b;font-weight:700;font-size:13px;
+}
+
+/* "changed" badge */
+.chg-flag{
+  display:inline-block;font-size:9px;font-weight:700;
+  background:#ffe27a;color:#7a4e00;border:1px solid #e0c040;
+  border-radius:20px;padding:1.5px 8px;margin-left:8px;
+  vertical-align:middle;white-space:nowrap;letter-spacing:.1px;
+}
+
+/* Footer action bar */
+.apv-footer{
+  padding:14px 20px;display:flex;gap:10px;align-items:center;
+  background:#0f2741;border-radius:0 0 10px 10px;
+}
+.apv-approve{
+  padding:11px 0;background:#02ca06;color:#fdffff;border:none;
+  border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;flex:1;
+  transition:background .15s;letter-spacing:.2px;
+}
+.apv-approve:hover{background:#029e04}
+.apv-reject{
+  padding:11px 22px;background:transparent;color:#ffe27a;
+  border:2px solid #ffe27a;border-radius:8px;font-size:13px;
+  font-weight:700;cursor:pointer;transition:all .15s;
+}
+.apv-reject:hover{background:#ffe27a;color:#0f2741}
+
+/* Download button */
+.apv-dl-btn{
+  padding:11px 20px;background:transparent;color:#a8c4d8;
+  border:1.5px solid #4a7783;border-radius:8px;font-size:12px;font-weight:600;
+  cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .15s;white-space:nowrap;
+}
+.apv-dl-btn:hover{background:#4a7783;color:#fdffff;border-color:#4a7783}
+.apv-dl-btn.ready{color:#ffe27a;border-color:#ffe27a}
+.apv-dl-btn.ready:hover{background:#ffe27a;color:#0f2741}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(15,39,65,.75);align-items:center;justify-content:center;z-index:100}
+.modal-overlay.show{display:flex}
+.modal{border-radius:12px;padding:24px;max-width:320px;width:92%;background:#fdffff;border:2px solid #0f2741;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.mh{font-size:15px;font-weight:700;margin-bottom:4px;color:#0f2741}
+.msub{font-size:12px;color:#797979;margin-bottom:14px;line-height:1.55}
+.mlabel{display:block;font-size:11px;font-weight:700;color:#0f2741;margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px;margin-top:12px}
+.minput{display:block;width:100%;padding:10px 12px;border:2px solid #e8e8e7;border-radius:8px;font-size:13px;color:#000;background:#fdffff;outline:none;transition:border-color .15s}
+.minput::placeholder{color:#b0b0b0}
+.minput:focus{border-color:#0001fe}
+.bio-wrap{margin-top:8px;border:2px dashed #e8e8e7;border-radius:8px;background:#f5f5f4;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px;transition:all .2s}
+.bio-wrap:hover{border-color:#0001fe;background:#eef0ff}
+.bio-wrap.ok{border-style:solid;border-color:#02ca06;background:#e6f9e6}
+.bio-circle{width:30px;height:30px;border-radius:50%;background:#e8e8e7;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;color:#797979}
+.bio-wrap.ok .bio-circle{background:#b3f0b5;color:#027005}
+.bio-text{font-size:13px;color:#797979;font-weight:500}
+.bio-wrap.ok .bio-text{color:#027005}
+.mactions{display:flex;gap:8px;margin-top:18px}
+.mbtn{flex:1;padding:12px;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;transition:opacity .15s}
+.mbtn-cancel{background:#e8e8e7;color:#0f2741}
+.mbtn-green{background:#02ca06;color:#fdffff}
+.mbtn-red{background:#984906;color:#fdffff}
+
+/* SUCCESS */
+.success-screen{display:none;padding:48px 24px;text-align:center;background:#fdffff;border:1px solid #e8e8e7;border-top:none;border-radius:0 0 10px 10px}
+.success-screen.show{display:block}
+.sicon{width:58px;height:58px;border-radius:50%;background:#b3f0b5;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;font-size:28px;color:#027005;font-weight:700}
+.success-screen h3{font-size:16px;font-weight:700;margin-bottom:8px;color:#0f2741}
+.success-screen p{font-size:13px;color:#797979;line-height:1.65;margin-bottom:20px}
+.btn-back{padding:10px 28px;background:#0f2741;color:#fdffff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+.btn-back:hover{background:#1a3d5e}
+
+/* AUDIT META */
+.meta-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:8px 14px;padding:10px 18px;background:#f5f5f4;border-top:1px solid #e8e8e7}
+.meta-field{display:flex;flex-direction:column;gap:2px}
+.meta-field label{font-size:10px;color:#9b7802;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.meta-field span{font-size:12px;color:#797979}
+
+/* CONTENT MAX-HEIGHT SCROLL */
+.content-scroll{max-height:clamp(300px,60vh,520px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#c8c8c7 transparent}
+
+/* ── ECM HEADER & ADD BUTTON ── */
+.ecm-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.ecm-add-btn{padding:6px 16px;background:#0001fe;color:#fdffff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .15s}
+.ecm-add-btn:hover{background:#0000cc}
+.ecm-add-btn span{font-size:16px;line-height:1}
+
+/* ── ECM BATCH MODAL ── */
+.modal-ecm{border-radius:14px;padding:0;max-width:680px;width:97%;background:#fdffff;border:2px solid #0f2741;box-shadow:0 24px 72px rgba(0,0,0,.38);overflow:hidden;display:flex;flex-direction:column;max-height:92vh}
+.modal-ecm-header{background:#0f2741;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.modal-ecm-header h2{color:#ffe27a;font-size:14px;font-weight:700;letter-spacing:.3px;display:flex;align-items:center;gap:8px}
+.modal-ecm-close{background:none;border:none;color:#a8c4d8;font-size:18px;cursor:pointer;line-height:1;padding:2px 6px;border-radius:4px}
+.modal-ecm-close:hover{color:#fdffff;background:rgba(255,255,255,.1)}
+
+/* stepper */
+.ecm-stepper{display:flex;align-items:center;padding:12px 20px;background:#f5f5f4;border-bottom:1px solid #e8e8e7;flex-shrink:0;gap:0}
+.ecm-step{display:flex;align-items:center;gap:8px;flex:1}
+.ecm-step-num{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;transition:all .25s}
+.ecm-step-num.active{background:#0001fe;color:#fdffff}
+.ecm-step-num.done{background:#02ca06;color:#fdffff}
+.ecm-step-num.idle{background:#e8e8e7;color:#797979}
+.ecm-step-label{font-size:11.5px;font-weight:600;transition:color .25s}
+.ecm-step-label.active{color:#0001fe}
+.ecm-step-label.done{color:#027005}
+.ecm-step-label.idle{color:#b0b0b0}
+.ecm-step-divider{flex:1;height:2px;background:#e8e8e7;margin:0 10px;border-radius:2px;max-width:80px;position:relative;overflow:hidden}
+.ecm-step-divider::after{content:'';position:absolute;inset:0;background:#02ca06;transform:scaleX(0);transform-origin:left;transition:transform .4s}
+.ecm-step-divider.filled::after{transform:scaleX(1)}
+
+/* step panels */
+.ecm-step-body{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#c8c8c7 transparent}
+.ecm-panel{display:none;padding:18px 20px}
+.ecm-panel.active{display:block}
+
+/* shared form inputs */
+.mlabel2{display:block;font-size:10.5px;font-weight:700;color:#0f2741;margin-bottom:5px;text-transform:uppercase;letter-spacing:.35px}
+.mselect{display:block;width:100%;padding:9px 12px;border:2px solid #e8e8e7;border-radius:8px;font-size:13px;color:#000;background:#fdffff;outline:none;cursor:pointer;transition:border-color .15s;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23797979' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.mselect:focus,.minput2:focus{border-color:#0001fe}
+.minput2{display:block;width:100%;padding:9px 12px;border:2px solid #e8e8e7;border-radius:8px;font-size:13px;color:#000;background:#fdffff;outline:none;transition:border-color .15s}
+.minput2::placeholder{color:#b0b0b0}
+
+/* doc queue — add-form card */
+.doc-add-card{background:#f8f8f7;border:1.5px solid #e8e8e7;border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.doc-add-card-title{font-size:10.5px;font-weight:700;color:#9b7802;text-transform:uppercase;letter-spacing:.7px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.doc-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-bottom:10px}
+.doc-upload-row{display:flex;align-items:center;gap:10px;background:#fdffff;border:2px dashed #c8c8c7;border-radius:8px;padding:10px 14px;cursor:pointer;transition:all .2s}
+.doc-upload-row:hover{border-color:#0001fe;background:#f0f2ff}
+.doc-upload-row.has-file{border-color:#02ca06;border-style:solid;background:#e6f9e6}
+.doc-upload-icon{font-size:20px;flex-shrink:0}
+.doc-upload-info{flex:1;min-width:0}
+.doc-upload-info p{font-size:12px;color:#797979;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-upload-info p.ready{color:#027005;font-weight:600}
+.doc-upload-info small{font-size:10.5px;color:#b0b0b0}
+.doc-upload-btn-lbl{font-size:11.5px;font-weight:700;color:#0001fe;white-space:nowrap;flex-shrink:0;border:1.5px solid #0001fe;border-radius:6px;padding:4px 10px;cursor:pointer}
+.doc-upload-row.has-file .doc-upload-btn-lbl{color:#027005;border-color:#02ca06}
+.btn-add-to-queue{margin-top:10px;padding:8px 18px;background:#0f2741;color:#fdffff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;transition:background .15s;display:flex;align-items:center;gap:6px}
+.btn-add-to-queue:hover{background:#1a3d5e}
+
+/* queue list */
+.queue-label{font-size:10.5px;font-weight:700;color:#9b7802;text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+.queue-count{background:#0f2741;color:#ffe27a;border-radius:20px;padding:1px 8px;font-size:11px}
+.queue-list{display:flex;flex-direction:column;gap:6px;margin-bottom:4px}
+.queue-item{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:10px;background:#fdffff;border:1px solid #e8e8e7;border-radius:8px;padding:9px 12px;transition:background .15s}
+.queue-item:hover{background:#f8f8f7}
+.queue-item-num{width:22px;height:22px;border-radius:50%;background:#0f2741;color:#ffe27a;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.queue-item-info{min-width:0}
+.queue-item-type{font-size:12.5px;font-weight:600;color:#000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.queue-item-file{font-size:11px;color:#797979;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.queue-item-remark{font-size:11px;color:#4a7783;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.queue-del{background:none;border:none;color:#c0c0bf;font-size:14px;cursor:pointer;padding:2px 4px;border-radius:4px;line-height:1;flex-shrink:0}
+.queue-del:hover{color:#984906;background:#fdf0e6}
+.queue-empty{text-align:center;padding:20px;color:#b0b0b0;font-size:12px;border:2px dashed #e8e8e7;border-radius:8px}
+
+/* step-1 footer hint */
+.step1-hint{font-size:11.5px;color:#797979;padding:10px 14px;background:#fffbe6;border:1px solid #ffe27a;border-radius:8px;margin-top:10px;line-height:1.5}
+.step1-hint b{color:#984906}
+
+/* step 2 — auth */
+.spv-box{background:#f0f4fa;border:1.5px solid #c8d8ea;border-radius:12px;padding:16px 18px}
+.spv-box-title{font-size:11px;font-weight:700;color:#0f2741;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.spv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.bio-wrap2{border:2px dashed #c8c8c7;border-radius:9px;background:#fdffff;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 16px;transition:all .2s}
+.bio-wrap2:hover{border-color:#0001fe;background:#eef0ff}
+.bio-wrap2.ok2{border-style:solid;border-color:#02ca06;background:#e6f9e6}
+.bio-circle2{width:32px;height:32px;border-radius:50%;background:#e8e8e7;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;color:#797979;transition:all .3s}
+.bio-wrap2.ok2 .bio-circle2{background:#b3f0b5;color:#027005}
+.bio-text2{font-size:13px;color:#797979;font-weight:500}
+.bio-wrap2.ok2 .bio-text2{color:#027005;font-weight:600}
+
+/* summary box in step 2 */
+.auth-summary{background:#0f2741;border-radius:10px;padding:12px 16px;margin-bottom:16px}
+.auth-summary-title{font-size:10px;font-weight:700;color:#a8c4d8;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.auth-summary-list{display:flex;flex-direction:column;gap:4px}
+.auth-summary-item{display:flex;align-items:center;gap:8px;font-size:12px;color:#fdffff}
+.auth-summary-item span{color:#ffe27a;font-size:10px;flex-shrink:0}
+
+/* footer */
+.modal-ecm-footer{padding:13px 20px;display:flex;gap:8px;background:#f5f5f4;border-top:1px solid #e8e8e7;flex-shrink:0;align-items:center}
+.mbtn2{padding:10px 20px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:none;transition:all .15s;white-space:nowrap}
+.mbtn2-cancel{background:#e8e8e7;color:#0f2741}
+.mbtn2-cancel:hover{background:#d0d0cf}
+.mbtn2-primary{background:#0001fe;color:#fdffff;flex:1}
+.mbtn2-primary:hover{background:#0000cc}
+.mbtn2-primary:disabled{background:#b0b0b0;cursor:not-allowed}
+.mbtn2-green{background:#02ca06;color:#fdffff;flex:1}
+.mbtn2-green:hover{background:#029e04}
+
+/* ECM success toast */
+.ecm-toast{display:none;position:fixed;top:20px;right:20px;background:#0f2741;color:#fdffff;padding:13px 18px;border-radius:10px;font-size:13px;font-weight:600;z-index:999;border-left:4px solid #02ca06;box-shadow:0 6px 24px rgba(0,0,0,.3);gap:10px;align-items:center;max-width:340px}
+.ecm-toast.show{display:flex}
+.ecm-toast-icon{font-size:20px;flex-shrink:0}
+
+/* PREVIEW MODAL */
+.modal-preview{border-radius:14px;max-width:820px;width:97%;background:#fdffff;border:2px solid #0f2741;box-shadow:0 24px 72px rgba(0,0,0,.45);overflow:hidden;display:flex;flex-direction:column;max-height:94vh}
+.modal-preview-header{background:#0f2741;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;gap:12px}
+.modal-preview-header h3{color:#ffe27a;font-size:13px;font-weight:700;letter-spacing:.3px;display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.modal-preview-meta{display:flex;gap:10px;align-items:center;flex-shrink:0}
+.preview-tag{font-size:10.5px;padding:2px 9px;border-radius:20px;font-weight:700;background:#ffe27a;color:#0f2741}
+.modal-preview-close{background:none;border:none;color:#a8c4d8;font-size:18px;cursor:pointer;line-height:1;padding:2px 6px;border-radius:4px;flex-shrink:0}
+.modal-preview-close:hover{color:#fdffff;background:rgba(255,255,255,.1)}
+.preview-body{flex:1;overflow:auto;background:#e8e8e7;display:flex;align-items:flex-start;justify-content:center;padding:16px;min-height:300px}
+.preview-img{max-width:100%;max-height:70vh;border-radius:4px;box-shadow:0 4px 20px rgba(0,0,0,.25);display:block}
+.preview-pdf-frame{width:100%;height:70vh;border:none;border-radius:4px;background:#fff}
+.preview-unsupported{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:40px;color:#797979;text-align:center;width:100%}
+.preview-unsupported-icon{font-size:48px}
+.preview-unsupported h4{font-size:14px;font-weight:700;color:#0f2741}
+.preview-unsupported p{font-size:12px;line-height:1.6}
+.preview-info-bar{padding:10px 18px;background:#f5f5f4;border-top:1px solid #e8e8e7;display:flex;gap:16px;align-items:center;flex-shrink:0;flex-wrap:wrap}
+.preview-info-item{display:flex;flex-direction:column;gap:2px}
+.preview-info-item label{font-size:10px;color:#9b7802;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.preview-info-item span{font-size:12px;color:#0f2741;font-weight:600}
+.preview-footer{padding:11px 18px;display:flex;gap:8px;background:#fdffff;border-top:1px solid #e8e8e7;flex-shrink:0;justify-content:flex-end;align-items:center}
+.preview-status-ok{font-size:12px;color:#027005;font-weight:600;display:flex;align-items:center;gap:5px;flex:1}
+.preview-status-ok::before{content:'✓';font-size:14px}
+
+/* ══════════════════════════════════════
+   RESPONSIVE — tablet & mobile
+   ══════════════════════════════════════ */
+
+/* ── Tablet (≤768px) ── */
+@media(max-width:768px){
+  body{padding:8px}
+
+  /* topbar */
+  .topbar{padding:10px 14px;border-radius:8px 8px 0 0}
+  .topbar-title{display:none}
+  .cif-num{font-size:11px}
+  .cif-name{font-size:10px}
+
+  /* main tabs — touch-friendly */
+  .main-tab{padding:10px 11px;font-size:11px}
+
+  /* sub tabs */
+  .sub-tab{padding:8px 11px;font-size:11px}
+
+  /* sections */
+  .section{padding:12px 14px}
+
+  /* grid — 2 columns on tablet */
+  .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 12px}
+
+  /* approval */
+  .apv-table colgroup col.col-field{width:160px}
+  .apv-footer{padding:10px 14px;gap:8px}
+  .apv-reject{padding:10px 14px;font-size:12px}
+  .apv-approve{font-size:12px}
+
+  /* actions */
+  .actions{padding:10px 14px;flex-wrap:wrap}
+
+  /* content scroll height */
+  .content-scroll{max-height:none}
+
+  /* ECM table — allow horizontal scroll */
+  .ecm-table{font-size:11.5px}
+  .ecm-table thead th,.ecm-table td{padding:8px 10px}
+
+  /* modal ECM — full width, taller */
+  .modal-ecm{width:100%;max-width:100%;border-radius:14px 14px 0 0;border-left:none;border-right:none;border-bottom:none;max-height:96vh;margin:0}
+  .modal-overlay{align-items:flex-end}
+  .modal-ecm-header{padding:12px 16px}
+  .modal-ecm-header h2{font-size:13px}
+  .ecm-stepper{padding:10px 16px}
+  .ecm-panel{padding:14px 16px}
+  .doc-form-grid{grid-template-columns:1fr}
+  .spv-grid{grid-template-columns:1fr}
+  .modal-ecm-footer{padding:10px 16px;gap:6px}
+  .mbtn2{padding:10px 14px;font-size:12px}
+
+  /* modal preview — full screen */
+  .modal-preview{width:100%;max-width:100%;border-radius:14px 14px 0 0;border-left:none;border-right:none;border-bottom:none;max-height:96vh}
+  .preview-body{min-height:200px;padding:10px}
+  .preview-pdf-frame{height:55vh}
+  .preview-img{max-height:55vh}
+  .preview-info-bar{gap:10px 14px;padding:8px 14px}
+  .preview-footer{padding:10px 14px}
+  .preview-footer button{padding:8px 14px!important;font-size:12px!important}
+
+  /* small modal (auth/reject) */
+  .modal{max-width:96%;padding:20px}
+
+  /* toast */
+  .ecm-toast{top:auto;bottom:20px;right:12px;left:12px;max-width:none;font-size:12px}
+}
+
+/* ── Mobile (≤480px) ── */
+@media(max-width:480px){
+  body{padding:0;background:#0f2741}
+  .app{max-width:100%}
+
+  /* topbar — compact */
+  .topbar{border-radius:0;padding:10px 14px}
+  .topbar-logo{font-size:14px}
+
+  /* main tabs — horizontal scroll, bigger tap area */
+  .main-tab{padding:11px 12px;font-size:11px;min-width:max-content}
+
+  /* sub tabs */
+  .sub-tab{padding:9px 12px;font-size:11px;min-width:max-content}
+
+  /* content */
+  .content{border-left:none;border-right:none}
+  .section{padding:12px 12px}
+
+  /* grid — single column on phones */
+  .grid{grid-template-columns:1fr 1fr;gap:8px 10px}
+  .field-val{font-size:12.5px}
+
+  /* approval — stack on small phones */
+  .apv-table colgroup col.col-field{width:120px}
+  .apv-table td,.apv-table th{padding:8px 10px!important;font-size:11.5px}
+  .chg-flag{font-size:9px;padding:1px 4px}
+  .apv-banner{padding:8px 12px}
+  .apv-pill{font-size:10px}
+  .apv-banner p{font-size:11px}
+  .apv-footer{flex-direction:column;gap:8px;padding:12px}
+  .apv-approve,.apv-reject{width:100%;text-align:center;padding:11px}
+
+  /* actions */
+  .actions{padding:10px 12px;gap:6px;border-radius:0}
+  .act-btn{flex:1;padding:8px 8px;font-size:11.5px;text-align:center}
+
+  /* meta row */
+  .meta-row{padding:8px 12px;grid-template-columns:1fr 1fr}
+
+  /* ECM add btn */
+  .ecm-header{flex-wrap:wrap;gap:8px}
+  .section-title{font-size:10px}
+  .ecm-add-btn{font-size:11.5px;padding:6px 12px}
+
+  /* ECM table — card style on very small screens */
+  .ecm-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .ecm-table{min-width:520px}
+
+  /* queue item — wrap actions below info */
+  .queue-item{grid-template-columns:auto 1fr;grid-template-rows:auto auto;gap:6px 8px;padding:10px 10px}
+  .queue-item-num{grid-row:1;grid-column:1}
+  .queue-item-info{grid-row:1;grid-column:2}
+  .queue-preview-btn{grid-row:2;grid-column:1/3;width:100%;justify-content:center;padding:7px}
+  .queue-del{position:absolute;display:none} /* hide separate del, add to preview btn area below */
+
+  /* re-show del as part of row 2 by adjusting grid */
+  .queue-item{position:relative}
+  .queue-del{display:block;position:absolute;top:8px;right:8px;padding:4px 6px}
+
+  /* ECM modal */
+  .modal-ecm-header h2{font-size:12.5px}
+  .modal-ecm-header h2 span{display:none}
+  .ecm-stepper{padding:9px 14px}
+  .ecm-step-label{font-size:11px}
+  .ecm-panel{padding:12px 14px}
+  .doc-add-card{padding:12px 12px}
+  .modal-ecm-footer{padding:10px 14px}
+  .mbtn2{padding:11px 12px;font-size:12px}
+
+  /* preview modal */
+  .modal-preview-header{padding:11px 14px}
+  .modal-preview-header h3{font-size:12px}
+  .preview-info-bar{grid-template-columns:1fr 1fr;display:grid;gap:8px 12px}
+  .preview-pdf-frame{height:50vh}
+  .preview-img{max-height:50vh}
+  .preview-footer{flex-wrap:wrap;gap:6px}
+  .preview-footer button{flex:1;min-width:0;padding:9px 8px!important;font-size:11.5px!important}
+  .preview-status-ok{width:100%;justify-content:center}
+
+  /* SPV auth box */
+  .spv-box{padding:12px 14px}
+  .auth-summary{padding:10px 12px}
+  .auth-summary-item{font-size:11px}
+  .auth-preview-btn{font-size:10px;padding:2px 6px}
+
+  /* success screen */
+  .success-screen{padding:32px 16px;border-radius:0}
+
+  /* modal (small) */
+  .modal{padding:18px;border-radius:12px 12px 0 0;border-left:none;border-right:none;border-bottom:none;max-width:100%;width:100%}
+  .modal-overlay{align-items:flex-end}
+}
+
+/* ── Very small phones (≤360px) ── */
+@media(max-width:360px){
+  .grid{grid-template-columns:1fr}
+  .apv-cols,.arow{grid-template-columns:90px 1fr 1fr}
+  .mbtn2{font-size:11.5px;padding:10px 8px}
+}
+
+/* queue item enhancements */
+.queue-item{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:8px;background:#fdffff;border:1px solid #e8e8e7;border-radius:8px;padding:9px 12px;transition:all .15s;position:relative}
+.queue-item:hover{background:#f8f8f7;border-color:#c8c8c7}
+.queue-item.verified{border-color:#02ca06;background:#f4fdf4}
+.queue-item.verified .queue-item-type::after{content:' ✓';color:#027005;font-size:11px}
+.queue-preview-btn{background:#e8e8e7;border:none;color:#0f2741;font-size:11px;cursor:pointer;padding:4px 9px;border-radius:5px;font-weight:700;display:flex;align-items:center;gap:4px;white-space:nowrap;transition:all .15s;flex-shrink:0}
+.queue-preview-btn:hover{background:#0001fe;color:#fdffff}
+.queue-preview-btn.previewed{background:#d6f5d6;color:#027005;border:1px solid #b3e8b3}
+.queue-preview-btn.previewed:hover{background:#02ca06;color:#fdffff}
+.queue-del{background:none;border:none;color:#c0c0bf;font-size:14px;cursor:pointer;padding:2px 5px;border-radius:4px;line-height:1;flex-shrink:0}
+.queue-del:hover{color:#984906;background:#fdf0e6}
+
+/* auth summary with preview */
+.auth-summary-item{display:flex;align-items:center;gap:8px;font-size:12px;color:#fdffff;padding:4px 0}
+.auth-preview-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#a8c4d8;font-size:10.5px;cursor:pointer;padding:3px 8px;border-radius:4px;font-weight:600;white-space:nowrap;flex-shrink:0;transition:all .15s;margin-left:auto}
+.auth-preview-btn:hover{background:#ffe27a;color:#0f2741;border-color:#ffe27a}
+.auth-preview-btn.ok{background:rgba(2,202,6,.2);color:#7fdf81;border-color:rgba(2,202,6,.3)}
+
+/* verified count badge */
+.preview-count{font-size:11px;color:#797979;margin-left:auto}
+.preview-count b{color:#027005}
+
+/* ── DOWNLOAD MODAL ── */
+.modal-dl{border-radius:14px;padding:0;max-width:700px;width:97%;background:#fdffff;border:2px solid #0f2741;box-shadow:0 24px 72px rgba(0,0,0,.45);overflow:hidden;display:flex;flex-direction:column;max-height:90vh}
+.modal-dl-header{background:#0f2741;padding:13px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.modal-dl-header h2{color:#ffe27a;font-size:14px;font-weight:700;letter-spacing:.3px;display:flex;align-items:center;gap:8px}
+.modal-dl-body{flex:1;overflow-y:auto;padding:20px;scrollbar-width:thin;scrollbar-color:#c8c8c7 transparent}
+.dl-section-label{font-size:10.5px;font-weight:700;color:#9b7802;text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px}
+.dl-format-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.dl-format-card{border:2px solid #e8e8e7;border-radius:10px;padding:14px 16px;cursor:pointer;display:flex;align-items:flex-start;gap:12px;transition:all .15s;background:#fdffff}
+.dl-format-card:hover{border-color:#0f2741}
+.dl-format-card.selected{border-color:#0001fe;background:#f0f2ff}
+.dl-format-card.selected .dl-check{opacity:1}
+.dl-format-icon{width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.dl-format-icon.pdf{background:#fff0f0;color:#c0392b}
+.dl-format-icon.csv{background:#f0fff4;color:#27ae60}
+.dl-format-info{flex:1;min-width:0}
+.dl-format-info b{font-size:13px;font-weight:700;color:#0f2741;display:block;margin-bottom:3px}
+.dl-format-info p{font-size:11.5px;color:#797979;line-height:1.5;margin:0}
+.dl-check{width:18px;height:18px;border-radius:50%;background:#0001fe;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0;opacity:0;transition:opacity .15s}
+.dl-filter-row{display:flex;gap:8px;margin-bottom:20px}
+.dl-filter-btn{padding:7px 18px;border-radius:20px;border:2px solid #e8e8e7;background:#fdffff;font-size:12px;font-weight:600;color:#797979;cursor:pointer;transition:all .15s}
+.dl-filter-btn:hover{border-color:#0f2741;color:#0f2741}
+.dl-filter-btn.active{background:#0f2741;border-color:#0f2741;color:#fdffff}
+.dl-preview-label{font-size:10.5px;font-weight:700;color:#9b7802;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+.dl-preview-count{font-size:11px;color:#797979;font-weight:400;text-transform:none;letter-spacing:0}
+.dl-preview-table-wrap{border:1px solid #e8e8e7;border-radius:8px;overflow:hidden;max-height:220px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#c8c8c7 transparent}
+.dl-preview-table{width:100%;border-collapse:collapse;font-size:12px}
+.dl-preview-table thead tr{background:#0f2741;position:sticky;top:0;z-index:1}
+.dl-preview-table thead th{padding:8px 12px;text-align:left;font-size:10.5px;font-weight:700;color:#ffe27a;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.dl-preview-table tbody tr{border-bottom:1px solid #e8e8e7}
+.dl-preview-table tbody tr:last-child{border-bottom:none}
+.dl-preview-table tbody tr:hover{background:#f8f8f7}
+.dl-preview-table td{padding:8px 12px;vertical-align:middle;color:#000}
+.dl-preview-table td.td-sec{font-size:10.5px;font-weight:700;color:#9b7802;background:#fff8e6;text-transform:uppercase;letter-spacing:.3px}
+.dl-preview-table td.td-field-chg{font-weight:700;color:#984906}
+.dl-preview-table td.td-before{color:#97607b;text-decoration:line-through;background:#f5ecf3;font-size:12px}
+.dl-preview-table td.td-after{color:#027005;font-weight:700;background:#e6f9e6;font-size:12px}
+.dl-preview-table .badge-chg{display:inline-block;font-size:9.5px;font-weight:700;background:#ffe27a;color:#0f2741;border:1px solid #9b7802;border-radius:20px;padding:0 5px;margin-left:5px;vertical-align:middle}
+.modal-dl-footer{padding:13px 20px;display:flex;gap:10px;align-items:center;background:#0f2741;flex-shrink:0}
+.dl-cancel-btn{padding:11px 22px;background:transparent;color:#ffe27a;border:2px solid #ffe27a;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s}
+.dl-cancel-btn:hover{background:#ffe27a;color:#0f2741}
+.dl-go-btn{flex:1;padding:11px;background:#02ca06;color:#fdffff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+.dl-go-btn:hover{background:#029e04}
+
+/* ECM ROW PREVIEW BUTTON */
+.ecm-prev-btn{padding:4px 11px;border-radius:6px;border:1.5px solid #0001fe;background:#fff;color:#0001fe;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:all .15s;white-space:nowrap}
+.ecm-prev-btn:hover{background:#0001fe;color:#fdffff}
+
+/* ECM ROW PREVIEW MODAL */
+.modal-ecm-row-prev{border-radius:14px;max-width:600px;width:96%;background:#fdffff;border:2px solid #0f2741;box-shadow:0 24px 72px rgba(0,0,0,.45);overflow:hidden;display:flex;flex-direction:column;max-height:88vh}
+.ecm-row-prev-header{background:#0f2741;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0}
+.ecm-row-prev-header h3{color:#ffe27a;font-size:13px;font-weight:700;letter-spacing:.3px;display:flex;align-items:center;gap:8px}
+.ecm-row-prev-body{flex:1;overflow:auto;background:#e8e8e7;display:flex;align-items:center;justify-content:center;padding:24px;min-height:220px}
+.ecm-row-prev-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;width:100%}
+.ecm-row-prev-icon{width:72px;height:72px;border-radius:50%;background:#0f2741;display:flex;align-items:center;justify-content:center;font-size:32px}
+.ecm-row-prev-placeholder h4{font-size:15px;font-weight:700;color:#0f2741}
+.ecm-row-prev-placeholder p{font-size:12px;color:#797979;line-height:1.6;max-width:320px}
+.ecm-row-prev-info{padding:10px 18px;background:#f5f5f4;border-top:1px solid #e8e8e7;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 16px;flex-shrink:0}
+.ecm-row-prev-field{display:flex;flex-direction:column;gap:2px}
+.ecm-row-prev-field label{font-size:10px;color:#9b7802;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.ecm-row-prev-field span{font-size:12px;color:#0f2741;font-weight:600}
+.ecm-row-prev-footer{padding:11px 18px;display:flex;gap:8px;background:#fdffff;border-top:1px solid #e8e8e7;flex-shrink:0;justify-content:flex-end}
+@media(max-width:480px){.modal-ecm-row-prev{width:100%;max-width:100%;border-radius:14px 14px 0 0;border-left:none;border-right:none;border-bottom:none;max-height:92vh}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-logo">Dcif</span>
+      <span class="topbar-title">Digital Customer Information File</span>
+    </div>
+    <div class="topbar-right">
+      <div class="status-dot"></div>
+      <div class="cif-info">
+        <div class="cif-num">CIF: 1234567890</div>
+        <div class="cif-name">Budi Santoso</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN TABS -->
+  <div class="main-tabs">
+    <div class="main-tab active" onclick="switchMain(this,'general')">General</div>
+    <div class="main-tab" onclick="switchMain(this,'portfolio')">Portfolio</div>
+    <div class="main-tab" onclick="switchMain(this,'product')">Product</div>
+    <div class="main-tab" onclick="switchMain(this,'relcif')">Related CIF</div>
+    <div class="main-tab" onclick="switchMain(this,'bankcard')">Bank Card</div>
+    <div class="main-tab" onclick="switchMain(this,'merchant')">Merchant</div>
+    <div class="main-tab" onclick="switchMain(this,'rm')">Relationship Mgmt</div>
+    <div class="main-tab" onclick="switchMain(this,'reward')">Reward</div>
+    <div class="main-tab" onclick="switchMain(this,'notes')">Notes</div>
+    <div class="main-tab" onclick="switchMain(this,'maintenance')">Maintenance</div>
+    <div class="main-tab" onclick="switchMain(this,'specialinfo')">Special Info</div>
+    <div class="main-tab" onclick="switchMain(this,'slik')">SLIK</div>
+    <div class="main-tab atab" onclick="switchMain(this,'approval')">&#9873; Approval</div>
+  </div>
+
+  <!-- ══════════ GENERAL ══════════ -->
+  <div class="panel active" id="main-general">
+    <div class="sub-tabs">
+      <div class="sub-tab active" onclick="switchSub(this,'personal')">Personal Info</div>
+      <div class="sub-tab" onclick="switchSub(this,'address')">Address Info</div>
+      <div class="sub-tab" onclick="switchSub(this,'employment')">Employment Info</div>
+      <div class="sub-tab" onclick="switchSub(this,'premier')">Premier</div>
+      <div class="sub-tab" onclick="switchSub(this,'kyc')">KYC</div>
+      <div class="sub-tab" onclick="switchSub(this,'prodserv')">Products/Services</div>
+      <div class="sub-tab" onclick="switchSub(this,'blacklist')">Blacklist</div>
+      <div class="sub-tab" onclick="switchSub(this,'terrorist')">Terrorist</div>
+      <div class="sub-tab" onclick="switchSub(this,'parentname')">Parent Name</div>
+      <div class="sub-tab" onclick="switchSub(this,'scandoc')">Scan Document</div>
+      <div class="sub-tab" onclick="switchSub(this,'stmtletter')">Statement Letter</div>
+      <div class="sub-tab" onclick="switchSub(this,'particular')">Personal Particular</div>
+      <div class="sub-tab" onclick="switchSub(this,'ecm')">ECM</div>
+    </div>
+
+    <div class="content content-scroll">
+
+      <!-- ── PERSONAL INFO ── -->
+      <div class="panel active" id="sub-personal">
+        <div class="section">
+          <div class="section-title">Personal particulars</div>
+          <div class="grid">
+            <div class="field"><label>CIF Number</label><div class="field-val">1234567890</div></div>
+            <div class="field"><label>GCIF No.</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Customer Status</label><div class="field-val badge-wrap"><span class="badge badge-active">Active</span></div></div>
+            <div class="field"><label>Customer Class</label><div class="field-val badge-wrap"><span class="badge badge-ind">Individual</span></div></div>
+            <div class="field"><label>Full Name</label><div class="field-val">Budi Santoso</div></div>
+            <div class="field"><label>Report Full Name</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Alternate Name</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Naming</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Salutation</label><div class="field-val">Mr.</div></div>
+            <div class="field"><label>Title</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Gender</label><div class="field-val">Male</div></div>
+            <div class="field"><label>Date of Birth</label><div class="field-val">28 Jan 1990</div></div>
+            <div class="field"><label>Place of Birth</label><div class="field-val">Jakarta</div></div>
+            <div class="field"><label>Nationality</label><div class="field-val">Indonesian</div></div>
+            <div class="field"><label>Domicile Country</label><div class="field-val">Indonesia</div></div>
+            <div class="field"><label>Country of Origin</label><div class="field-val">Indonesia</div></div>
+            <div class="field"><label>Religion</label><div class="field-val">Islam</div></div>
+            <div class="field"><label>Education Level</label><div class="field-val">S1 / Bachelor</div></div>
+            <div class="field"><label>Marital Status</label><div class="field-val">Married</div></div>
+            <div class="field"><label>No. of Dependent</label><div class="field-val">2</div></div>
+            <div class="field"><label>Residence Status</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Preferred Language</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Origination Branch</label><div class="field-val">Jakarta Pusat</div></div>
+            <div class="field"><label>Line Of Business</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Debitur Type</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Loan Facility</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Is Employee of Maybank?</label><div class="field-val">No</div></div>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title">Identity documents</div>
+          <div class="grid">
+            <div class="field"><label>ID Type</label><div class="field-val">KTP</div></div>
+            <div class="field"><label>ID No.</label><div class="field-val">3171012801900001</div></div>
+            <div class="field"><label>ID Expiry Date</label><div class="field-val">Lifetime</div></div>
+            <div class="field"><label>KK No.</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>KITAS / KITAP / KIMS No.</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Tax ID No. (NPWP)</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>DIN No.</label><div class="field-val empty">—</div></div>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title">Contact details</div>
+          <div class="grid">
+            <div class="field"><label>Phone No.</label><div class="field-val">+62 812-3456-7890</div></div>
+            <div class="field"><label>Mobile Phone No.</label><div class="field-val">+62 812-3456-7890</div></div>
+            <div class="field"><label>Email</label><div class="field-val">budi.santoso@email.com</div></div>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title">Compliance &amp; regulatory</div>
+          <div class="grid">
+            <div class="field"><label>CRS (Common Report Standard)</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Tax US No.</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>FATCA Indicia</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>FATCA Payee</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>FATCA Status</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Green Card</label><div class="field-val">No</div></div>
+            <div class="field"><label>Is Match Against OFAC?</label><div class="field-val">No</div></div>
+            <div class="field"><label>Customer Consent</label><div class="field-val empty">—</div></div>
+          </div>
+        </div>
+        <div class="meta-row">
+          <div class="meta-field"><label>Created By</label><span>SYSTEM</span></div>
+          <div class="meta-field"><label>Date Created</label><span>01 Jan 2020</span></div>
+          <div class="meta-field"><label>Last Updated By</label><span>Rina Kartika</span></div>
+          <div class="meta-field"><label>Date Last Updated</label><span>07 Mei 2026</span></div>
+        </div>
+      </div>
+
+      <!-- ── ADDRESS INFO ── -->
+      <div class="panel" id="sub-address">
+        <div class="section">
+          <div class="section-title">Permanent address</div>
+          <div class="grid">
+            <div class="field"><label>Address</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Province</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>City / Kab. Dati II</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Postcode</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Country</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Phone No.</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Fax No.</label><div class="field-val empty">—</div></div>
+          </div>
+          <div class="meta-row" style="margin:10px -18px -14px;padding:8px 18px">
+            <div class="meta-field"><label>Created By</label><span>—</span></div>
+            <div class="meta-field"><label>Date Created</label><span>—</span></div>
+            <div class="meta-field"><label>Last Updated By</label><span>—</span></div>
+            <div class="meta-field"><label>Date Last Updated</label><span>—</span></div>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title">Residence address</div>
+          <div class="grid">
+            <div class="field"><label>Address</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Province</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>City / Kab. Dati II</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Postcode</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Country</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Phone No.</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Fax No.</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Residence Ownership</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Residing Since</label><div class="field-val empty">—</div></div>
+          </div>
+          <div class="meta-row" style="margin:10px -18px -14px;padding:8px 18px">
+            <div class="meta-field"><label>Created By</label><span>—</span></div>
+            <div class="meta-field"><label>Date Created</label><span>—</span></div>
+            <div class="meta-field"><label>Last Updated By</label><span>—</span></div>
+            <div class="meta-field"><label>Date Last Updated</label><span>—</span></div>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title">Primary mailing address</div>
+          <div class="grid">
+            <div class="field"><label>Address</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Province</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>City / Kab. Dati II</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Postcode</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Country</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Phone No.</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Fax No.</label><div class="field-val empty">—</div></div>
+          </div>
+          <div class="meta-row" style="margin:10px -18px -14px;padding:8px 18px">
+            <div class="meta-field"><label>Created By</label><span>—</span></div>
+            <div class="meta-field"><label>Date Created</label><span>—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── EMPLOYMENT INFO ── -->
+      <div class="panel" id="sub-employment">
+        <div class="section">
+          <div class="section-title">Employment details</div>
+          <div class="grid">
+            <div class="field"><label>Profession</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Occupation</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Company Name</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Company Category</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Customer Economy Sector</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Designation</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Joined Date</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Is Having Beneficial Owner</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Approved By</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Approved Date</label><div class="field-val empty">—</div></div>
+          </div>
+          <div class="meta-row" style="margin:10px -18px -14px;padding:8px 18px">
+            <div class="meta-field"><label>Created By</label><span>—</span></div>
+            <div class="meta-field"><label>Date Created</label><span>—</span></div>
+            <div class="meta-field"><label>Last Updated By</label><span>—</span></div>
+            <div class="meta-field"><label>Date Last Updated</label><span>—</span></div>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title">Office address</div>
+          <div class="grid">
+            <div class="field"><label>Address</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Province</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>City / Kab. Dati II</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Postcode</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Country</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Phone No.</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Extension No.</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Fax No.</label><div class="field-val empty">—</div></div>
+          </div>
+          <div class="meta-row" style="margin:10px -18px -14px;padding:8px 18px">
+            <div class="meta-field"><label>Created By</label><span>—</span></div>
+            <div class="meta-field"><label>Date Created</label><span>—</span></div>
+            <div class="meta-field"><label>Last Updated By</label><span>—</span></div>
+            <div class="meta-field"><label>Date Last Updated</label><span>—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PREMIER ── -->
+      <div class="panel" id="sub-premier"><div class="empty-tab">Tidak ada data tersedia — Premier</div></div>
+
+      <!-- ── KYC ── -->
+      <div class="panel" id="sub-kyc">
+        <div class="section">
+          <div class="section-title">KYC information</div>
+          <div class="grid">
+            <div class="field"><label>Annual Gross Income</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Monthly Gross Income</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Gross Additional Income</label><div class="field-val empty">—</div></div>
+            <div class="field" style="grid-column:span 2"><label>Total Annual Gross Income (Annual Gross Income + Annual Gross Additional Income)</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Source of Additional Income</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Source of Wealth</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Est. Amount of Highest Monthly Incoming Trx</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Est. Frequency of Highest Monthly Incoming Trx</label><div class="field-val empty">—</div></div>
+          </div>
+          <div class="meta-row" style="margin:10px -18px -14px;padding:8px 18px">
+            <div class="meta-field"><label>Created By</label><span>—</span></div>
+            <div class="meta-field"><label>Last Updated By</label><span>—</span></div>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title">Risk information</div>
+          <div class="grid">
+            <div class="field"><label>Risk Cluster</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>High Risk Customer</label><div class="field-val">No</div></div>
+            <div class="field"><label>KYC Date</label><div class="field-val empty">—</div></div>
+          </div>
+          <div class="meta-row" style="margin:10px -18px -14px;padding:8px 18px">
+            <div class="meta-field"><label>Created By</label><span>—</span></div>
+            <div class="meta-field"><label>Last Updated By</label><span>—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PRODUCTS/SERVICES ── -->
+      <div class="panel" id="sub-prodserv"><div class="empty-tab">Tidak ada data tersedia — Products/Services</div></div>
+
+      <!-- ── BLACKLIST ── -->
+      <div class="panel" id="sub-blacklist"><div class="empty-tab">Tidak ada data tersedia — Blacklist</div></div>
+
+      <!-- ── TERRORIST ── -->
+      <div class="panel" id="sub-terrorist"><div class="empty-tab">Tidak ada data tersedia — Terrorist</div></div>
+
+      <!-- ── PARENT NAME ── -->
+      <div class="panel" id="sub-parentname">
+        <div class="section">
+          <div class="section-title">Parent name</div>
+          <div class="grid">
+            <div class="field"><label>Father's Name</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Mother's Maiden Full Name</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Mother's Maiden Name</label><div class="field-val empty">—</div></div>
+          </div>
+          <div class="meta-row" style="margin:10px -18px -14px;padding:8px 18px">
+            <div class="meta-field"><label>Created By</label><span>—</span></div>
+            <div class="meta-field"><label>Date Created</label><span>—</span></div>
+            <div class="meta-field"><label>Last Updated By</label><span>—</span></div>
+            <div class="meta-field"><label>Date Last Updated</label><span>—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── SCAN DOCUMENT ── -->
+      <div class="panel" id="sub-scandoc">
+        <div class="section">
+          <div class="section-title">Scan document</div>
+          <div class="grid">
+            <div class="field"><label>Document Type</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Document No.</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Scan Date</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Scanned By</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Document Status</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Remarks</label><div class="field-val empty">—</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── STATEMENT LETTER ── -->
+      <div class="panel" id="sub-stmtletter">
+        <div class="section">
+          <div class="section-title">Statement letter</div>
+          <div class="grid">
+            <div class="field"><label>Letter Type</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Letter No.</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Issue Date</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Issued By</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Valid Until</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Status</label><div class="field-val empty">—</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PERSONAL PARTICULAR ── -->
+      <div class="panel" id="sub-particular">
+        <div class="section">
+          <div class="section-title">Personal particular</div>
+          <div class="grid">
+            <div class="field"><label>Segment</label><div class="field-val">Retail</div></div>
+            <div class="field"><label>Sub Segment</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Customer Category</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Branch</label><div class="field-val">Jakarta Pusat</div></div>
+            <div class="field"><label>Relationship Officer</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Account Officer</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Joining Date</label><div class="field-val empty">—</div></div>
+            <div class="field"><label>Last Review Date</label><div class="field-val empty">—</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── ECM ── -->
+      <div class="panel" id="sub-ecm">
+        <div class="section">
+          <div class="ecm-header">
+            <div class="section-title" style="margin-bottom:0;flex:1">ECM document list</div>
+            <button class="ecm-add-btn" onclick="openEcmAdd()"><span>＋</span> Add Document</button>
+          </div>
+          <div class="ecm-table-wrap">
+            <table class="ecm-table">
+              <thead>
+                <tr>
+                  <th>No.</th>
+                  <th>Document Type</th>
+                  <th>File Name</th>
+                  <th>Remarks</th>
+                  <th>Status</th>
+                  <th>Date Modified</th>
+                  <th style="text-align:center">Action</th>
+                </tr>
+              </thead>
+              <tbody id="ecm-tbody">
+                <tr>
+                  <td>1</td>
+                  <td>Surat Kuasa</td>
+                  <td><a href="#" class="ecm-link">xxx.pdf</a></td>
+                  <td>e-Reader KTP</td>
+                  <td><span class="ecm-status ecm-done">Completed</span></td>
+                  <td>02 Jan 2091</td>
+                  <td style="text-align:center"><button class="ecm-prev-btn" onclick="openEcmRowPreview('Surat Kuasa','xxx.pdf','PDF','e-Reader KTP','02 Jan 2091')">&#128065; Preview</button></td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td>NPWP</td>
+                  <td><a href="#" class="ecm-link">xxx.pdf</a></td>
+                  <td>NPWP</td>
+                  <td><span class="ecm-status ecm-done">Completed</span></td>
+                  <td>02 Jan 2091</td>
+                  <td style="text-align:center"><button class="ecm-prev-btn" onclick="openEcmRowPreview('NPWP','xxx.pdf','PDF','NPWP','02 Jan 2091')">&#128065; Preview</button></td>
+                </tr>
+                <tr>
+                  <td>3</td>
+                  <td>CDD / EDD</td>
+                  <td><a href="#" class="ecm-link">xxx.pdf</a></td>
+                  <td>CDD/EDD</td>
+                  <td><span class="ecm-status ecm-done">Completed</span></td>
+                  <td>02 Jan 2091</td>
+                  <td style="text-align:center"><button class="ecm-prev-btn" onclick="openEcmRowPreview('CDD / EDD','xxx.pdf','PDF','CDD/EDD','02 Jan 2091')">&#128065; Preview</button></td>
+                </tr>
+                <tr>
+                  <td>4</td>
+                  <td>Form Pembukaan Rekening</td>
+                  <td><a href="#" class="ecm-link">xxx.pdf</a></td>
+                  <td>Form Riplay</td>
+                  <td><span class="ecm-status ecm-done">Completed</span></td>
+                  <td>02 Jan 2091</td>
+                  <td style="text-align:center"><button class="ecm-prev-btn" onclick="openEcmRowPreview('Form Pembukaan Rekening','xxx.pdf','PDF','Form Riplay','02 Jan 2091')">&#128065; Preview</button></td>
+                </tr>
+                <tr>
+                  <td>5</td>
+                  <td>Foto Nasabah</td>
+                  <td><a href="#" class="ecm-link">xxx.jpg</a></td>
+                  <td>Form Pembukaan Rekening</td>
+                  <td><span class="ecm-status ecm-done">Completed</span></td>
+                  <td>02 Jan 2091</td>
+                  <td style="text-align:center"><button class="ecm-prev-btn" onclick="openEcmRowPreview('Foto Nasabah','xxx.jpg','JPG','Form Pembukaan Rekening','02 Jan 2091')">&#128065; Preview</button></td>
+                </tr>
+                <tr>
+                  <td>6</td>
+                  <td>KTP</td>
+                  <td><a href="#" class="ecm-link">xxx.pdf</a></td>
+                  <td>KTP</td>
+                  <td><span class="ecm-status ecm-done">Completed</span></td>
+                  <td>02 Jan 2091</td>
+                  <td style="text-align:center"><button class="ecm-prev-btn" onclick="openEcmRowPreview('KTP','xxx.pdf','PDF','KTP','02 Jan 2091')">&#128065; Preview</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+
+    <div class="actions">
+      <button class="act-btn">Edit</button>
+      <button class="act-btn">Export</button>
+      <button class="act-btn">Refresh</button>
+    </div>
+  </div><!-- /main-general -->
+
+  <!-- PLACEHOLDER TABS -->
+  <div class="panel" id="main-portfolio"><div class="content" style="border-top:1px solid #e8e8e7;border-radius:0 0 10px 10px"><div class="empty-tab">Tab Portfolio — tidak ada data tersedia</div></div></div>
+  <div class="panel" id="main-product"><div class="content" style="border-top:1px solid #e8e8e7;border-radius:0 0 10px 10px"><div class="empty-tab">Tab Product — tidak ada data tersedia</div></div></div>
+  <div class="panel" id="main-relcif"><div class="content" style="border-top:1px solid #e8e8e7;border-radius:0 0 10px 10px"><div class="empty-tab">Tab Related CIF — tidak ada data tersedia</div></div></div>
+  <div class="panel" id="main-bankcard"><div class="content" style="border-top:1px solid #e8e8e7;border-radius:0 0 10px 10px"><div class="empty-tab">Tab Bank Card — tidak ada data tersedia</div></div></div>
+  <div class="panel" id="main-merchant"><div class="content" style="border-top:1px solid #e8e8e7;border-radius:0 0 10px 10px"><div class="empty-tab">Tab Merchant — tidak ada data tersedia</div></div></div>
+  <div class="panel" id="main-rm"><div class="content" style="border-top:1px solid #e8e8e7;border-radius:0 0 10px 10px"><div class="empty-tab">Tab Relationship Management — tidak ada data tersedia</div></div></div>
+  <div class="panel" id="main-reward"><div class="content" style="border-top:1px solid #e8e8e7;border-radius:0 0 10px 10px"><div class="empty-tab">Tab Reward — tidak ada data tersedia</div></div></div>
+  <div class="panel" id="main-notes"><div class="content" style="border-top:1px solid #e8e8e7;border-radius:0 0 10px 10px"><div class="empty-tab">Tab Notes — tidak ada data tersedia</div></div></div>
+  <div class="panel" id="main-maintenance"><div class="content" style="border-top:1px solid #e8e8e7;border-radius:0 0 10px 10px"><div class="empty-tab">Tab Maintenance — tidak ada data tersedia</div></div></div>
+  <div class="panel" id="main-specialinfo"><div class="content" style="border-top:1px solid #e8e8e7;border-radius:0 0 10px 10px"><div class="empty-tab">Tab Special Info — tidak ada data tersedia</div></div></div>
+  <div class="panel" id="main-slik"><div class="content" style="border-top:1px solid #e8e8e7;border-radius:0 0 10px 10px"><div class="empty-tab">Tab SLIK — tidak ada data tersedia</div></div></div>
+
+  <!-- ══════════ APPROVAL TAB ══════════ -->
+  <div class="panel" id="main-approval">
+    <div id="apv-main">
+      <div class="apv-banner">
+        <span class="apv-pill" id="apv-change-pill">— changes detected</span>
+        <p id="apv-banner-info">Loading...</p>
+      </div>
+
+      <div class="apv-table-wrap" style="max-height:500px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#c8c8c7 transparent">
+        <table class="apv-table">
+          <colgroup>
+            <col class="col-field">
+            <col class="col-before">
+            <col class="col-after">
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="th-field">Field</th>
+              <th class="th-before">Before</th>
+              <th class="th-after">After</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="section-row"><td colspan="3">Personal Info</td></tr>
+            <tr class="data-row chg-row">
+              <td class="td-field">Full Name <span class="chg-flag">changed</span></td>
+              <td class="td-before">Budi Santoso</td>
+              <td class="td-after">Budi Santoso Wijaya</td>
+            </tr>
+            <tr class="data-row">
+              <td class="td-field">CIF Number</td>
+              <td class="td-before">1234567890</td>
+              <td class="td-after">1234567890</td>
+            </tr>
+            <tr class="data-row">
+              <td class="td-field">ID Type / ID No.</td>
+              <td class="td-before">KTP — 3171012801900001</td>
+              <td class="td-after">KTP — 3171012801900001</td>
+            </tr>
+            <tr class="data-row">
+              <td class="td-field">Date of Birth</td>
+              <td class="td-before">28 Jan 1990</td>
+              <td class="td-after">28 Jan 1990</td>
+            </tr>
+            <tr class="data-row chg-row">
+              <td class="td-field">Marital Status <span class="chg-flag">changed</span></td>
+              <td class="td-before">Single</td>
+              <td class="td-after">Married</td>
+            </tr>
+            <tr class="data-row chg-row">
+              <td class="td-field">No. of Dependent <span class="chg-flag">changed</span></td>
+              <td class="td-before">0</td>
+              <td class="td-after">2</td>
+            </tr>
+            <tr class="data-row">
+              <td class="td-field">Nationality</td>
+              <td class="td-before">Indonesian</td>
+              <td class="td-after">Indonesian</td>
+            </tr>
+            <tr class="data-row">
+              <td class="td-field">Email</td>
+              <td class="td-before">budi.santoso@email.com</td>
+              <td class="td-after">budi.santoso@email.com</td>
+            </tr>
+            <tr class="data-row">
+              <td class="td-field">Is Match Against OFAC?</td>
+              <td class="td-before">No</td>
+              <td class="td-after">No</td>
+            </tr>
+
+            <tr class="section-row"><td colspan="3">Address Info</td></tr>
+            <tr class="data-row chg-row">
+              <td class="td-field">Permanent Address <span class="chg-flag">changed</span></td>
+              <td class="td-before">Jl. Sudirman No. 12</td>
+              <td class="td-after">Jl. Gatot Subroto No. 45</td>
+            </tr>
+            <tr class="data-row chg-row">
+              <td class="td-field">City <span class="chg-flag">changed</span></td>
+              <td class="td-before">Jakarta Pusat</td>
+              <td class="td-after">Jakarta Selatan</td>
+            </tr>
+            <tr class="data-row">
+              <td class="td-field">Province</td>
+              <td class="td-before">DKI Jakarta</td>
+              <td class="td-after">DKI Jakarta</td>
+            </tr>
+            <tr class="data-row">
+              <td class="td-field">Postcode</td>
+              <td class="td-before">10220</td>
+              <td class="td-after">12950</td>
+            </tr>
+
+            <tr class="section-row"><td colspan="3">Employment Info</td></tr>
+            <tr class="data-row chg-row">
+              <td class="td-field">Company Name <span class="chg-flag">changed</span></td>
+              <td class="td-before">PT Maju Bersama</td>
+              <td class="td-after">PT Teknologi Nusantara</td>
+            </tr>
+            <tr class="data-row">
+              <td class="td-field">Profession</td>
+              <td class="td-before">Private Employee</td>
+              <td class="td-after">Private Employee</td>
+            </tr>
+            <tr class="data-row chg-row">
+              <td class="td-field">Designation <span class="chg-flag">changed</span></td>
+              <td class="td-before">Staff</td>
+              <td class="td-after">Senior Staff</td>
+            </tr>
+            <tr class="data-row">
+              <td class="td-field">Joined Date</td>
+              <td class="td-before">01 Mar 2018</td>
+              <td class="td-after">01 Mar 2018</td>
+            </tr>
+
+            <tr class="section-row"><td colspan="3">KYC / CDD</td></tr>
+            <tr class="data-row chg-row">
+              <td class="td-field">Monthly Gross Income <span class="chg-flag">changed</span></td>
+              <td class="td-before">Rp 10.000.000</td>
+              <td class="td-after">Rp 15.000.000</td>
+            </tr>
+            <tr class="data-row">
+              <td class="td-field">Source of Wealth</td>
+              <td class="td-before">Salary</td>
+              <td class="td-after">Salary</td>
+            </tr>
+            <tr class="data-row">
+              <td class="td-field">High Risk Customer</td>
+              <td class="td-before">No</td>
+              <td class="td-after">No</td>
+            </tr>
+            <tr class="data-row">
+              <td class="td-field">KYC Date</td>
+              <td class="td-before">07 May 2026</td>
+              <td class="td-after">07 May 2026</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="apv-footer">
+        <button class="apv-reject" onclick="document.getElementById('mod-reject').classList.add('show')">Reject</button>
+        <button class="apv-dl-btn" id="apv-dl-btn" onclick="openDownloadModal()" title="Download comparison report">&#8659; Download Report</button>
+        <button class="apv-approve" onclick="document.getElementById('mod-auth').classList.add('show')">Approve all changes &rarr;</button>
+      </div>
+    </div>
+
+    <!-- AUTH MODAL -->
+    <div class="modal-overlay" id="mod-auth">
+      <div class="modal">
+        <div class="mh">Supervisor Identity Verification</div>
+        <div class="msub">Enter your ID, password, and biometric to approve these changes.</div>
+        <span class="mlabel">Employee ID</span>
+        <input class="minput" type="text" placeholder="Enter employee ID" id="emp-id">
+        <span class="mlabel">Password</span>
+        <input class="minput" type="password" placeholder="Enter password" id="emp-pass">
+        <span class="mlabel">Biometric (Fingerprint) <span style="color:#c0392b;font-weight:700">*</span></span>
+        <div class="bio-wrap" id="bio-wrap" onclick="scanBio()">
+          <div class="bio-circle" id="bio-circle">&#9673;</div>
+          <span class="bio-text" id="bio-text">Tap to scan fingerprint</span>
+        </div>
+        <div class="mactions">
+          <button class="mbtn mbtn-cancel" onclick="closeAuth()">Cancel</button>
+          <button class="mbtn mbtn-green" id="btn-confirm" onclick="doApprove()">Confirm Approval</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- REJECT MODAL -->
+    <div class="modal-overlay" id="mod-reject">
+      <div class="modal">
+        <div class="mh">Reject data update?</div>
+        <div class="msub">All changes will be cancelled and CS will receive a notification. Data will remain as the previous values.</div>
+        <div class="mactions">
+          <button class="mbtn mbtn-cancel" onclick="document.getElementById('mod-reject').classList.remove('show')">Cancel</button>
+          <button class="mbtn mbtn-red" onclick="document.getElementById('mod-reject').classList.remove('show')">Yes, reject</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="success-screen" id="apv-success">
+      <div class="sicon">&#10003;</div>
+      <h3>Data update approved</h3>
+      <p><span id="apv-success-count">—</span> data changes for Budi Santoso have been saved in Dcif.<br>Audit trail: SPV Agus Salim &mdash; 07 May 2026, 10:51.</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:4px">
+        <button class="btn-back" onclick="resetApproval()">Back to Dcif</button>
+        <button onclick="openDownloadModal()" style="padding:10px 22px;background:#9b7802;color:#fdffff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px">&#8659; Download Approval Report</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- DOWNLOAD COMPARISON MODAL -->
+<div class="modal-overlay" id="mod-dl" style="z-index:300">
+  <div class="modal-dl">
+    <div class="modal-dl-header">
+      <h2>&#8659; Download Comparison Report</h2>
+      <button class="modal-ecm-close" onclick="closeDownloadModal()">&#10005;</button>
+    </div>
+    <div class="modal-dl-body">
+      <!-- FORMAT -->
+      <div class="dl-section-label">Format</div>
+      <div class="dl-format-row">
+        <div class="dl-format-card selected" id="dl-card-pdf" onclick="selectDlFormat('pdf')">
+          <div class="dl-format-icon pdf">&#128196;</div>
+          <div class="dl-format-info">
+            <b>PDF Report</b>
+            <p>Printable report with full styling, header, and signature area. Best for official documentation.</p>
+          </div>
+          <div class="dl-check" id="dl-check-pdf">&#10003;</div>
+        </div>
+        <div class="dl-format-card" id="dl-card-csv" onclick="selectDlFormat('csv')">
+          <div class="dl-format-icon csv">&#128202;</div>
+          <div class="dl-format-info">
+            <b>CSV / Excel</b>
+            <p>Raw data in spreadsheet format. Open with Excel or Google Sheets for further processing.</p>
+          </div>
+          <div class="dl-check" id="dl-check-csv">&#10003;</div>
+        </div>
+      </div>
+      <!-- FILTER -->
+      <div class="dl-section-label">Include Fields</div>
+      <div class="dl-filter-row">
+        <button class="dl-filter-btn" id="dlf-all" onclick="setDlFilter('all')">All Fields</button>
+        <button class="dl-filter-btn active" id="dlf-changed" onclick="setDlFilter('changed')">Changed Only</button>
+        <button class="dl-filter-btn" id="dlf-unchanged" onclick="setDlFilter('unchanged')">Unchanged Only</button>
+      </div>
+      <!-- PREVIEW -->
+      <div class="dl-preview-label">
+        Preview
+        <span class="dl-preview-count"><b id="dl-row-count">0</b> rows shown</span>
+      </div>
+      <div class="dl-preview-table-wrap">
+        <table class="dl-preview-table">
+          <thead>
+            <tr>
+              <th style="width:190px">Field</th>
+              <th id="dl-th-col1">&#9664; Before</th>
+              <th id="dl-th-col2">&#9654; After</th>
+            </tr>
+          </thead>
+          <tbody id="dl-preview-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-dl-footer">
+      <button class="dl-cancel-btn" onclick="closeDownloadModal()">Cancel</button>
+      <button class="dl-go-btn" id="dl-go-btn" onclick="executeDlDownload()">
+        <span>&#8659;</span><span id="dl-go-label">Download PDF Report</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ECM ROW PREVIEW MODAL -->
+<div class="modal-overlay" id="mod-ecm-row-prev" style="z-index:210">
+  <div class="modal-ecm-row-prev" style="display:flex;flex-direction:column;max-height:90vh">
+    <div class="ecm-row-prev-header">
+      <h3 id="erp-title">Document Preview</h3>
+      <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+        <span class="preview-tag" id="erp-tag">PDF</span>
+        <button class="modal-ecm-close" onclick="closeEcmRowPreview()">&#10005;</button>
+      </div>
+    </div>
+
+    <!-- DYNAMIC PREVIEW BODY -->
+    <div id="erp-body" class="ecm-row-prev-body" style="flex:1;min-height:260px;overflow:auto;background:#525659;padding:0;display:flex;align-items:center;justify-content:center">
+      <!-- injected by JS -->
+    </div>
+
+    <div class="ecm-row-prev-info" style="flex-shrink:0">
+      <div class="ecm-row-prev-field"><label>Document Type</label><span id="erp-doctype">—</span></div>
+      <div class="ecm-row-prev-field"><label>File Name</label><span id="erp-file">—</span></div>
+      <div class="ecm-row-prev-field"><label>Remarks</label><span id="erp-remarks">—</span></div>
+      <div class="ecm-row-prev-field"><label>Date Modified</label><span id="erp-date">—</span></div>
+      <div class="ecm-row-prev-field"><label>Status</label><span style="color:#027005;font-weight:700">&#10003; Completed</span></div>
+    </div>
+    <div class="ecm-row-prev-footer" style="flex-shrink:0">
+      <button style="padding:8px 20px;background:#e8e8e7;color:#0f2741;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer" onclick="closeEcmRowPreview()">Close</button>
+      <button id="erp-dl-btn" style="padding:8px 22px;background:#0f2741;color:#ffe27a;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:7px" onclick="erpDownload()">&#8659; Download</button>
+    </div>
+  </div>
+</div>
+
+<!-- PREVIEW MODAL -->
+<div class="modal-overlay" id="mod-preview" style="z-index:200">
+  <div class="modal-preview">
+    <div class="modal-preview-header">
+      <h3 id="prev-title">Document Preview</h3>
+      <div class="modal-preview-meta">
+        <span class="preview-tag" id="prev-tag">—</span>
+        <button class="modal-preview-close" onclick="closePreview()">&#10005;</button>
+      </div>
+    </div>
+    <div class="preview-body" id="prev-body">
+      <!-- content injected by JS -->
+    </div>
+    <div class="preview-info-bar">
+      <div class="preview-info-item"><label>File Name</label><span id="prev-fname">—</span></div>
+      <div class="preview-info-item"><label>Size</label><span id="prev-fsize">—</span></div>
+      <div class="preview-info-item"><label>Document Type</label><span id="prev-ftype">—</span></div>
+      <div class="preview-info-item"><label>Remarks</label><span id="prev-fremark">—</span></div>
+    </div>
+    <div class="preview-footer">
+      <div class="preview-status-ok" id="prev-ok-badge" style="display:none">Document verified</div>
+      <button style="padding:8px 20px;background:#e8e8e7;color:#0f2741;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;margin-right:4px" onclick="closePreview()">Close</button>
+      <button style="padding:8px 20px;background:#02ca06;color:#fdffff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer" onclick="markPreviewOk()">&#10003; Document Verified</button>
+    </div>
+  </div>
+</div>
+
+<!-- ECM BATCH UPLOAD MODAL -->
+<div class="modal-overlay" id="mod-ecm-add">
+  <div class="modal-ecm">
+
+    <!-- header -->
+    <div class="modal-ecm-header">
+      <h2>&#128196; ECM Document Upload &nbsp;<span style="font-size:11px;color:#a8c4d8;font-weight:400">CIF: 1234567890 &mdash; Budi Santoso</span></h2>
+      <button class="modal-ecm-close" onclick="closeEcmAdd()">&#10005;</button>
+    </div>
+
+    <!-- stepper -->
+    <div class="ecm-stepper">
+      <div class="ecm-step">
+        <div class="ecm-step-num active" id="snum1">1</div>
+        <div class="ecm-step-label active" id="slbl1">Select &amp; Add Documents</div>
+      </div>
+      <div class="ecm-step-divider" id="sdiv"></div>
+      <div class="ecm-step">
+        <div class="ecm-step-num idle" id="snum2">2</div>
+        <div class="ecm-step-label idle" id="slbl2">SPV Authorisation (1×)</div>
+      </div>
+    </div>
+
+    <!-- STEP 1: add docs -->
+    <div class="ecm-step-body">
+      <div class="ecm-panel active" id="ecm-panel-1">
+
+        <!-- add-form card -->
+        <div class="doc-add-card">
+          <div class="doc-add-card-title">&#43; Add Document to Queue</div>
+          <div class="doc-form-grid">
+            <div>
+              <span class="mlabel2">Document Type <span style="color:#984906">*</span></span>
+              <select class="mselect" id="ecm-doctype">
+                <option value="">— Select Document Type —</option>
+                <option>Akad Wakalah</option>
+                <option>Beneficial Owner</option>
+                <option>CDD/EDD</option>
+                <option>FATCA/CRS</option>
+                <option>Form Pembukaan Rekening</option>
+                <option>Form Pengkinian Data</option>
+                <option>Form Penutupan Rekening</option>
+                <option>Form Visit RM</option>
+                <option>Foto Nasabah</option>
+                <option>KITAS/KITAP</option>
+                <option>KTP</option>
+                <option>Kartu Contoh Tanda Tangan 2 (KCTT 2)</option>
+                <option>NPWP</option>
+                <option>POI Reksa Dana</option>
+                <option>Paspor</option>
+                <option>Permanent Residence (PR)</option>
+                <option>Setoran Biaya Penyelenggaraan Ibadah Haji (BPJH)</option>
+                <option>Surat Blokir</option>
+                <option>Surat Keterangan Hilang</option>
+                <option>Surat Kuasa</option>
+                <option>Surat Pendaftaran Pergi Haji (SPPH)</option>
+                <option>Surat Pernyataan Calon Jamaah Haji (SPCH)</option>
+                <option>Surat Rekomendasi/Referensi WNA Non KITAS/KITAP</option>
+              </select>
+            </div>
+            <div>
+              <span class="mlabel2">Remarks</span>
+              <input class="minput2" type="text" id="ecm-remark" placeholder="Document notes...">
+            </div>
+          </div>
+          <!-- file picker row -->
+          <div class="doc-upload-row" id="ecm-upload-row" onclick="document.getElementById('ecm-file-input').click()">
+            <input type="file" id="ecm-file-input" accept=".pdf,.jpg,.jpeg,.png,.tiff" style="display:none" onchange="handleEcmFilePick(this)">
+            <div class="doc-upload-icon">&#128193;</div>
+            <div class="doc-upload-info">
+              <p id="ecm-pick-text">Click to select file</p>
+              <small id="ecm-pick-hint">PDF, JPG, PNG, TIFF &mdash; max. 10 MB</small>
+            </div>
+            <span class="doc-upload-btn-lbl" id="ecm-pick-lbl">Browse File</span>
+          </div>
+          <button class="btn-add-to-queue" onclick="addToQueue()">&#43; Add to Queue</button>
+        </div>
+
+        <!-- queue -->
+        <div class="queue-label">
+          Upload Queue
+          <span style="display:flex;align-items:center;gap:8px">
+            <span class="preview-count" id="verified-count" style="display:none">Preview: <b id="verified-num">0</b>/<span id="total-num">0</span></span>
+            <span class="queue-count" id="queue-count-badge">0 documents</span>
+          </span>
+        </div>
+        <div class="queue-list" id="queue-list">
+          <div class="queue-empty" id="queue-empty">No documents added yet</div>
+        </div>
+
+        <div class="step1-hint" id="step1-hint" style="display:none">
+          &#128065; <b>Preview each document first</b> to ensure the file is correct, then click <b>✓ Document Verified</b>. Once all are verified, click <b>Proceed to Authorisation</b>.
+        </div>
+
+        <div style="display:none;margin-top:8px;padding:8px 12px;background:#e6f9e6;border:1px solid #b3e8b3;border-radius:8px;font-size:12px;color:#027005;font-weight:600;align-items:center;gap:6px" id="all-verified-hint">
+          &#10003; All documents verified — ready for SPV authorisation
+        </div>
+
+      </div>
+
+      <!-- STEP 2: auth once -->
+      <div class="ecm-panel" id="ecm-panel-2">
+
+        <!-- summary of queued docs with preview -->
+        <div class="auth-summary" id="auth-summary">
+          <div class="auth-summary-title" style="display:flex;align-items:center;justify-content:space-between">
+            <span>&#128203; Documents to be uploaded</span>
+            <span style="font-size:10px;color:#4a7783;font-weight:400">Click Preview to re-verify</span>
+          </div>
+          <div class="auth-summary-list" id="auth-summary-list"></div>
+        </div>
+
+        <!-- SPV auth — biometric mandatory -->
+        <div class="spv-box">
+          <div class="spv-box-title">&#128274; Supervisor/SM Authorisation &mdash; applies to all documents</div>
+          <div class="spv-grid">
+            <div>
+              <span class="mlabel2">User ID <span style="color:#984906">*</span></span>
+              <input class="minput2" type="text" id="ecm-spv-id" placeholder="SPV/SM Employee ID">
+            </div>
+            <div>
+              <span class="mlabel2">Password <span style="color:#984906">*</span></span>
+              <input class="minput2" type="password" id="ecm-spv-pw" placeholder="SPV/SM Password">
+            </div>
+          </div>
+          <span class="mlabel2" style="display:block;margin-bottom:6px">Biometric (Fingerprint) <span style="color:#984906">*</span></span>
+          <div class="bio-wrap2" id="ecm-bio-wrap" onclick="scanEcmBio()">
+            <div class="bio-circle2" id="ecm-bio-circle">&#9673;</div>
+            <span class="bio-text2" id="ecm-bio-text">Tap to scan Fingerprint</span>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- /step-body -->
+
+    <!-- footer -->
+    <div class="modal-ecm-footer">
+      <button class="mbtn2 mbtn2-cancel" id="ecm-btn-cancel" onclick="ecmFooterCancel()">Cancel</button>
+      <button class="mbtn2 mbtn2-primary" id="ecm-btn-next" onclick="ecmGoStep2()" disabled>Proceed to Authorisation &rarr;</button>
+      <button class="mbtn2 mbtn2-green" id="ecm-btn-submit" style="display:none" onclick="submitEcmBatch()">&#11014; Upload All Documents</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="ecm-toast" id="ecm-toast">
+  <div class="ecm-toast-icon">&#10003;</div>
+  <div>
+    <div style="font-size:13px;font-weight:700" id="ecm-toast-main">Documents successfully uploaded to ECM</div>
+    <div id="ecm-toast-sub" style="font-size:11px;color:#a8c4d8;margin-top:2px"></div>
+  </div>
+</div>
+
+<script>
+/* ── NAV ── */
+function switchMain(el,id){
+  document.querySelectorAll('.main-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('[id^="main-"]').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('main-'+id).classList.add('active');
+  if(id==='approval') autoCountChanges();
+}
+function switchSub(el,id){
+  document.querySelectorAll('.sub-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('[id^="sub-"]').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('sub-'+id).classList.add('active');
+}
+
+/* ── AUTO COUNT CHANGES ── */
+function autoCountChanges(){
+  // Count .chg-row rows in the approval table (new table-based markup)
+  var n = document.querySelectorAll('#main-approval .apv-table tbody tr.chg-row').length;
+  var pill = document.getElementById('apv-change-pill');
+  var successCount = document.getElementById('apv-success-count');
+  var bannerInfo = document.getElementById('apv-banner-info');
+
+  if(pill) pill.textContent = n + ' change' + (n!==1?'s':'') + ' detected';
+  if(successCount) successCount.textContent = n;
+
+  if(bannerInfo){
+    var submittedBy = 'Rina Kartika (CS)';
+    var branch = 'Jakarta Pusat Branch';
+    var now = new Date();
+    var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var pad = function(x){return String(x).padStart(2,'0');};
+    var dateStr = pad(now.getDate())+' '+months[now.getMonth()]+' '+now.getFullYear();
+    var timeStr = pad(now.getHours())+':'+pad(now.getMinutes());
+    bannerInfo.innerHTML =
+      'Submitted by <b>' + submittedBy + ' &middot; ' + branch + ' &middot; ' + dateStr + ', ' + timeStr + '</b>';
+  }
+}
+
+// Run on page load
+document.addEventListener('DOMContentLoaded', autoCountChanges);
+
+/* ── APPROVAL ── */
+var bioOk=false;
+function scanBio(){
+  var w=document.getElementById('bio-wrap'),c=document.getElementById('bio-circle'),t=document.getElementById('bio-text');
+  t.textContent='Scanning...';w.style.opacity='.6';
+  setTimeout(function(){
+    bioOk=true;w.classList.add('ok');w.style.opacity='1';
+    c.textContent='\u2713';c.style.background='#b3f0b5';c.style.color='#027005';
+    t.textContent='Fingerprint verified';t.style.color='#027005';
+  },1400);
+}
+function closeAuth(){
+  document.getElementById('mod-auth').classList.remove('show');
+  bioOk=false;
+  var w=document.getElementById('bio-wrap');w.classList.remove('ok');w.style.opacity='1';
+  document.getElementById('bio-circle').textContent='\u25cf';
+  document.getElementById('bio-circle').style.background='#e8e8e7';
+  document.getElementById('bio-circle').style.color='#797979';
+  document.getElementById('bio-text').textContent='Tap to scan fingerprint';
+  document.getElementById('bio-text').style.color='#797979';
+  document.getElementById('emp-id').value='';
+  document.getElementById('emp-pass').value='';
+  var b=document.getElementById('btn-confirm');b.textContent='Confirm Approval';b.style.background='#02ca06';
+}
+var approvedBySpv = '';
+var approvedAt = '';
+
+function doApprove(){
+  var id=document.getElementById('emp-id').value.trim(),pw=document.getElementById('emp-pass').value.trim();
+  if(!id||!pw||!bioOk){
+    var b=document.getElementById('btn-confirm');
+    b.textContent='Please complete all fields!';b.style.background='#984906';
+    setTimeout(function(){b.textContent='Confirm Approval';b.style.background='#02ca06';},2000);return;
+  }
+  // store SPV identity for download
+  approvedBySpv = id;
+  var now=new Date();
+  var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var pad=function(x){return String(x).padStart(2,'0');};
+  approvedAt = pad(now.getDate())+' '+months[now.getMonth()]+' '+now.getFullYear()+', '+pad(now.getHours())+':'+pad(now.getMinutes());
+
+  // activate download button
+  var dlBtn = document.getElementById('apv-dl-btn');
+  if(dlBtn){ dlBtn.classList.add('ready'); dlBtn.title='Download approval report'; }
+
+  document.getElementById('mod-auth').classList.remove('show');
+  document.getElementById('apv-main').style.display='none';
+  document.getElementById('apv-success').classList.add('show');
+}
+
+/* ══════════════════════════════════════
+   DOWNLOAD MODAL
+   ══════════════════════════════════════ */
+var dlFormat = 'pdf';
+var dlFilter = 'changed';
+
+function collectApvRows(){
+  var rows = [];
+  var currentSection = '';
+  document.querySelectorAll('.apv-table tbody tr').forEach(function(tr){
+    if(tr.classList.contains('section-row')){
+      currentSection = tr.querySelector('td') ? tr.querySelector('td').textContent.trim() : '';
+    } else {
+      var tds = tr.querySelectorAll('td');
+      if(tds.length < 3) return;
+      var fieldCell = tds[0].cloneNode(true);
+      var flagSpan = fieldCell.querySelector('.chg-flag');
+      if(flagSpan) flagSpan.remove();
+      rows.push({
+        section: currentSection,
+        field: fieldCell.textContent.trim(),
+        before: tds[1].textContent.trim(),
+        after: tds[2].textContent.trim(),
+        changed: tr.classList.contains('chg-row')
+      });
+    }
+  });
+  return rows;
+}
+function filterRows(rows, filter){
+  if(filter==='changed') return rows.filter(function(r){return r.changed;});
+  if(filter==='unchanged') return rows.filter(function(r){return !r.changed;});
+  return rows;
+}
+function groupBySection(rows){
+  var groups=[],map={};
+  rows.forEach(function(r){
+    if(!map[r.section]){map[r.section]=[];groups.push({section:r.section,rows:map[r.section]});}
+    map[r.section].push(r);
+  });
+  return groups;
+}
+function openDownloadModal(){
+  document.getElementById('mod-dl').classList.add('show');
+  dlFormat='pdf'; dlFilter='changed';
+  selectDlFormat('pdf'); setDlFilter('changed');
+}
+function closeDownloadModal(){document.getElementById('mod-dl').classList.remove('show');}
+function selectDlFormat(fmt){
+  dlFormat=fmt;
+  ['pdf','csv'].forEach(function(f){
+    document.getElementById('dl-card-'+f).classList.toggle('selected',f===fmt);
+    document.getElementById('dl-check-'+f).style.opacity=f===fmt?'1':'0';
+  });
+  document.getElementById('dl-go-label').textContent=fmt==='pdf'?'Download PDF Report':'Download CSV / Excel';
+}
+function setDlFilter(f){
+  dlFilter=f;
+  ['all','changed','unchanged'].forEach(function(k){document.getElementById('dlf-'+k).classList.toggle('active',k===f);});
+  var th1=document.getElementById('dl-th-col1');
+  var th2=document.getElementById('dl-th-col2');
+  // Reset keduanya dulu
+  if(th1){ th1.style.display=''; th1.style.background=''; th1.style.color='#ffe27a'; }
+  if(th2){ th2.style.display=''; th2.style.background=''; th2.style.color='#ffe27a'; }
+  if(f==='changed'){
+    if(th1) th1.style.display='none';
+    if(th2){ th2.innerHTML='&#9654; After (New Data)'; th2.style.background='#1a4d1a'; th2.style.color='#b3f0b3'; }
+  } else if(f==='unchanged'){
+    if(th2) th2.style.display='none';
+    if(th1){ th1.innerHTML='&#9664; Before (Current Data)'; th1.style.background='#4a1a33'; th1.style.color='#f0b3cc'; }
+  } else {
+    if(th1) th1.innerHTML='&#9664; Before';
+    if(th2) th2.innerHTML='&#9654; After';
+  }
+  renderDlPreview();
+}
+
+function renderDlPreview(){
+  var allRows=collectApvRows();
+  // Mode logic:
+  // changed   → only changed rows, show AFTER column only
+  // unchanged → ALL rows (changed + unchanged), show BEFORE column only
+  // all       → all rows, show both columns
+  var rows = allRows; // semua mode pakai all rows, kolom yang berbeda
+  var groups=groupBySection(rows);
+  var tbody=document.getElementById('dl-preview-tbody');
+  document.getElementById('dl-row-count').textContent=rows.length;
+  tbody.innerHTML='';
+
+  var colSpan = (dlFilter==='all') ? 3 : 2;
+
+  groups.forEach(function(g){
+    var secTr=document.createElement('tr');
+    secTr.innerHTML='<td colspan="'+colSpan+'" style="background:#e4e4e3;padding:7px 13px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#0f2741;border-bottom:2px solid #c8c8c7">'+g.section+'</td>';
+    tbody.appendChild(secTr);
+
+    g.rows.forEach(function(r,i){
+      var tr=document.createElement('tr');
+      var bg=i%2===1?'#f6f6f5':'#fdffff';
+
+      if(dlFilter==='changed'){
+        // Semua field, kolom AFTER saja — changed = hijau, unchanged = normal
+        var fStyle = r.changed
+          ? 'padding:8px 12px;font-size:12px;font-weight:700;color:#984906;background:#fff8e6'
+          : 'padding:8px 12px;font-size:12px;color:#555;background:'+bg;
+        var vStyle = r.changed
+          ? 'padding:8px 12px;font-size:12px;font-weight:700;color:#027005;background:#e6f9e6'
+          : 'padding:8px 12px;font-size:12px;color:#222;background:'+bg;
+        tr.innerHTML=
+          '<td style="'+fStyle+'">'+(r.changed ? r.field+' <span class="badge-chg">CHANGED</span>' : r.field)+'</td>'
+          +'<td style="'+vStyle+'">'+r.after+'</td>';
+
+      } else if(dlFilter==='unchanged'){
+        // Semua field, kolom BEFORE saja — changed = dicoret mauve, unchanged = normal
+        var fStyle2 = r.changed
+          ? 'padding:8px 12px;font-size:12px;font-weight:700;color:#984906;background:#fff8e6'
+          : 'padding:8px 12px;font-size:12px;color:#555;background:'+bg;
+        var vStyle2 = r.changed
+          ? 'padding:8px 12px;font-size:12px;color:#97607b;background:#f5ecf3'
+          : 'padding:8px 12px;font-size:12px;color:#222;background:'+bg;
+        tr.innerHTML=
+          '<td style="'+fStyle2+'">'+(r.changed ? r.field+' <span class="badge-chg">CHANGED</span>' : r.field)+'</td>'
+          +'<td style="'+vStyle2+'">'+r.before+'</td>';
+
+      } else {
+        // All fields — both columns
+        if(r.changed){
+          tr.innerHTML=
+            '<td style="padding:8px 12px;font-size:12px;font-weight:700;color:#984906;background:#fff8e6">'
+              +r.field+' <span class="badge-chg">CHANGED</span></td>'
+            +'<td class="td-before" style="padding:8px 12px">'+r.before+'</td>'
+            +'<td class="td-after" style="padding:8px 12px">'+r.after+'</td>';
+        } else {
+          tr.innerHTML=
+            '<td style="padding:8px 12px;font-size:12px;color:#555;background:'+bg+'">'+r.field+'</td>'
+            +'<td style="padding:8px 12px;font-size:12px;color:#222;background:'+bg+'">'+r.before+'</td>'
+            +'<td style="padding:8px 12px;font-size:12px;color:#222;background:'+bg+'">'+r.after+'</td>';
+        }
+      }
+      tbody.appendChild(tr);
+    });
+  });
+}
+
+function executeDlDownload(){
+  var allRows=collectApvRows();
+  var changedCount=allRows.filter(function(r){return r.changed;}).length;
+
+  // Mode logic (same as renderDlPreview)
+  var rows = allRows; // semua mode pakai all rows
+  var groups=groupBySection(rows);
+  var now=new Date();
+  var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var pad=function(x){return String(x).padStart(2,'0');};
+  var dateStr=pad(now.getDate())+' '+months[now.getMonth()]+' '+now.getFullYear();
+  var timeStr=pad(now.getHours())+':'+pad(now.getMinutes());
+
+  var filterLabel = dlFilter==='changed'?'All Fields — After Data'
+    : dlFilter==='unchanged'?'All Fields — Before Data'
+    : 'All Fields (Before & After)';
+
+  if(dlFormat==='csv'){
+    var headers, lines;
+    if(dlFilter==='changed'){
+      // All fields, AFTER column only
+      lines=['\uFEFF"Field","After (New Data)","Status"'];
+      groups.forEach(function(g){
+        lines.push('"['+g.section+']","",""');
+        g.rows.forEach(function(r){
+          var esc=function(v){return '"'+String(v).replace(/"/g,'""')+'"';};
+          lines.push([esc(r.field),esc(r.after),esc(r.changed?'CHANGED':'Unchanged')].join(','));
+        });
+      });
+    } else if(dlFilter==='unchanged'){
+      // Semua field, BEFORE column only
+      lines=['\uFEFF"Field","Before (Current Data)","Status"'];
+      groups.forEach(function(g){
+        lines.push('"['+g.section+']","",""');
+        g.rows.forEach(function(r){
+          var esc=function(v){return '"'+String(v).replace(/"/g,'""')+'"';};
+          lines.push([esc(r.field),esc(r.before),esc(r.changed?'CHANGED':'Unchanged')].join(','));
+        });
+      });
+    } else {
+      lines=['\uFEFF"Field","Before","After","Status"'];
+      groups.forEach(function(g){
+        lines.push('"['+g.section+']","","",""');
+        g.rows.forEach(function(r){
+          var esc=function(v){return '"'+String(v).replace(/"/g,'""')+'"';};
+          lines.push([esc(r.field),esc(r.before),esc(r.after),esc(r.changed?'CHANGED':'Unchanged')].join(','));
+        });
+      });
+    }
+    var blob=new Blob([lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url; a.download='ApprovalReport_BudiSantoso_'+dateStr.replace(/ /g,'-')+'.csv';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1000);
+
+  } else {
+    var thHtml, tableBody='';
+
+    if(dlFilter==='changed'){
+      // All fields, AFTER only
+      thHtml='<th>Field</th><th style="background:#1a4d1a;color:#b3f0b3">&#9654; After (New Data)</th>';
+      groups.forEach(function(g){
+        tableBody+='<tr><td colspan="2" class="sec-row">'+g.section+'</td></tr>';
+        g.rows.forEach(function(r,i){
+          var zebra=i%2===1?' style="background:#f6f6f5"':'';
+          if(r.changed){
+            tableBody+='<tr>'
+              +'<td class="td-field-chg">'+r.field+' <span class="badge-chg">CHANGED</span></td>'
+              +'<td class="td-after">'+r.after+'</td>'
+              +'</tr>';
+          } else {
+            tableBody+='<tr'+zebra+'>'
+              +'<td class="td-field">'+r.field+'</td>'
+              +'<td class="td-plain">'+r.after+'</td>'
+              +'</tr>';
+          }
+        });
+      });
+    } else if(dlFilter==='unchanged'){
+      // Semua field, BEFORE only — mirror dari changed tapi pakai before
+      thHtml='<th>Field</th><th style="background:#4a1a33;color:#f0b3cc">&#9664; Before (Current Data)</th>';
+      groups.forEach(function(g){
+        tableBody+='<tr><td colspan="2" class="sec-row">'+g.section+'</td></tr>';
+        g.rows.forEach(function(r,i){
+          var zebra=i%2===1?' style="background:#f6f6f5"':'';
+          if(r.changed){
+            tableBody+='<tr>'
+              +'<td class="td-field-chg">'+r.field+' <span class="badge-chg">CHANGED</span></td>'
+              +'<td style="padding:9px 14px;color:#97607b;background:#f5ecf3;font-size:12px">'+r.before+'</td>'
+              +'</tr>';
+          } else {
+            tableBody+='<tr'+zebra+'>'
+              +'<td class="td-field">'+r.field+'</td>'
+              +'<td class="td-plain">'+r.before+'</td>'
+              +'</tr>';
+          }
+        });
+      });
+    } else {
+      thHtml='<th>Field</th><th style="background:#4a1a33;color:#f0b3cc">&#9664; Before</th><th style="background:#1a4d1a;color:#b3f0b3">&#9654; After</th>';
+      groups.forEach(function(g){
+        tableBody+='<tr><td colspan="3" class="sec-row">'+g.section+'</td></tr>';
+        g.rows.forEach(function(r,i){
+          var zebra=i%2===1?' style="background:#f6f6f5"':'';
+          if(r.changed){
+            tableBody+='<tr>'
+              +'<td class="td-field-chg">'+r.field+' <span class="badge-chg">CHANGED</span></td>'
+              +'<td class="td-before">'+r.before+'</td>'
+              +'<td class="td-after">'+r.after+'</td>'
+              +'</tr>';
+          } else {
+            tableBody+='<tr'+zebra+'>'
+              +'<td class="td-field">'+r.field+'</td>'
+              +'<td class="td-plain">'+r.before+'</td>'
+              +'<td class="td-plain">'+r.after+'</td>'
+              +'</tr>';
+          }
+        });
+      });
+    }
+
+    var html='<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">'
+      +'<title>Approval Report — Budi Santoso — '+dateStr+'</title>'
+      +'<style>'
+      +'*{box-sizing:border-box;margin:0;padding:0}'
+      +'body{font-family:Arial,sans-serif;font-size:12px;color:#111;padding:32px 36px;background:#fff}'
+      +'.header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0f2741;padding-bottom:14px;margin-bottom:18px}'
+      +'.logo{font-size:22px;font-weight:700;color:#0f2741;letter-spacing:.5px}'
+      +'.logo span{color:#9b7802}'
+      +'.sub{font-size:11px;color:#555;margin-top:2px}'
+      +'.meta{text-align:right;font-size:11px;color:#555;line-height:1.75}'
+      +'.meta b{color:#0f2741;font-size:12px}'
+      +'.badge-row{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}'
+      +'.bdg{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;border:1px solid}'
+      +'.b-green{background:#d6f5d6;color:#027005;border-color:#b3e8b3}'
+      +'.b-blue{background:#dce8f7;color:#0f2741;border-color:#b0c8e8}'
+      +'.b-gold{background:#fff8e6;color:#9b7802;border-color:#ffe27a}'
+      +'.b-grey{background:#f0f0ef;color:#555;border-color:#c8c8c7}'
+      +'table{width:100%;border-collapse:collapse;margin-bottom:24px;font-size:12px}'
+      +'thead th{background:#0f2741;color:#ffe27a;padding:10px 14px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}'
+      +'thead th:first-child{width:230px}'
+      +'tbody tr{border-bottom:1px solid #e0e0df}'
+      +'tbody tr:last-child{border-bottom:none}'
+      +'td{padding:9px 14px;vertical-align:middle}'
+      +'.sec-row{background:#e4e4e3!important;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#0f2741;border-bottom:2px solid #c8c8c7!important}'
+      +'.td-field{color:#555;font-size:12px}'
+      +'.td-plain{color:#222;font-size:12px}'
+      +'.td-field-chg{color:#984906;font-weight:700;font-size:12px}'
+      +'.badge-chg{display:inline-block;font-size:9px;font-weight:700;background:#ffe27a;color:#0f2741;border:1px solid #9b7802;border-radius:20px;padding:1px 6px;margin-left:5px;vertical-align:middle}'
+      +'.td-before{color:#97607b;text-decoration:line-through;background:#f5ecf3;font-size:12px}'
+      +'.td-after{color:#027005;font-weight:700;background:#e6f9e6;font-size:12px}'
+      +'.sig-box{border:1.5px solid #e8e8e7;border-radius:8px;padding:20px 24px;margin-top:4px}'
+      +'.sig-title{font-size:10.5px;font-weight:700;color:#0f2741;text-transform:uppercase;letter-spacing:.5px;margin-bottom:16px}'
+      +'.sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}'
+      +'.sig-line{border-top:1.5px solid #0f2741;padding-top:6px;font-size:10.5px;color:#797979;margin-top:40px}'
+      +'.footer{border-top:2px solid #e8e8e7;padding-top:12px;margin-top:24px;display:flex;justify-content:space-between;font-size:10px;color:#aaa}'
+      +'@media print{body{padding:16px}}'
+      +'</style></head><body>'
+      +'<div class="header">'
+      +'  <div><div class="logo">D<span>cif</span></div><div class="sub">Digital Customer Information File &mdash; Maybank Indonesia</div></div>'
+      +'  <div class="meta">'
+      +'    <b>APPROVAL REPORT</b><br>'
+      +'    CIF: 1234567890 &mdash; Budi Santoso<br>'
+      +'    Generated: '+dateStr+', '+timeStr+'<br>'
+      +'    SPV: '+(approvedBySpv||'—')+'&nbsp;&nbsp;|&nbsp;&nbsp;Approved: '+(approvedAt||'Pending')
+      +'  </div>'
+      +'</div>'
+      +'<div class="badge-row">'
+      +(approvedBySpv?'<span class="bdg b-green">&#10003; Approved</span>':'<span class="bdg b-grey">Pending Approval</span>')
+      +'<span class="bdg b-blue">CIF: 1234567890</span>'
+      +'<span class="bdg b-gold">'+changedCount+' field'+(changedCount!==1?'s':'')+' changed</span>'
+      +'<span class="bdg b-grey">'+filterLabel+'</span>'
+      +'</div>'
+      +'<table><thead><tr>'+thHtml+'</tr></thead><tbody>'+tableBody+'</tbody></table>'
+      +'<div class="sig-box">'
+      +'  <div class="sig-title">Authorization &amp; Signature</div>'
+      +'  <div class="sig-grid">'
+      +'    <div><div class="sig-line">CS / Maker: ___________________________</div></div>'
+      +'    <div><div class="sig-line">SPV / SM: ___________________________</div></div>'
+      +'  </div>'
+      +'</div>'
+      +'<div class="footer">'
+      +'  <span>Dcif &mdash; Maybank Digital Customer Information File</span>'
+      +'  <span>SPV: '+(approvedBySpv||'—')+' &mdash; '+dateStr+'</span>'
+      +'</div>'
+      +'</body></html>';
+
+    var blob=new Blob([html],{type:'text/html'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;
+    a.download='ApprovalReport_BudiSantoso_'+dateStr.replace(/ /g,'-')+'.html';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1000);
+  }
+  closeDownloadModal();
+}
+function resetApproval(){
+  document.getElementById('apv-main').style.display='block';
+  document.getElementById('apv-success').classList.remove('show');
+  closeAuth();
+}
+
+/* ══════════════════════════════════════
+   ECM BATCH UPLOAD — enhanced flow
+   Step 1: add all docs to queue, preview each, mark verified
+   Step 2: single SPV auth (ID + pw + biometric — all mandatory)
+   ══════════════════════════════════════ */
+
+var ecmQueue = [];      // [{type, file, remark, verified, objectUrl}]
+var ecmBioOk = false;
+var ecmCurrentStep = 1;
+var ecmPickedFile = null;
+
+// currently open preview context
+var previewCtx = null; // {idx, source:'queue'|'auth'}
+
+function openEcmAdd(){
+  document.getElementById('mod-ecm-add').classList.add('show');
+}
+
+function closeEcmAdd(){
+  document.getElementById('mod-ecm-add').classList.remove('show');
+  resetEcmFull();
+}
+
+function ecmFooterCancel(){
+  if(ecmCurrentStep===2){
+    gotoStep(1);
+  } else {
+    closeEcmAdd();
+  }
+}
+
+function resetEcmFull(){
+  // revoke all object URLs to free memory
+  ecmQueue.forEach(function(d){if(d.objectUrl)URL.revokeObjectURL(d.objectUrl);});
+  ecmQueue=[];ecmBioOk=false;ecmCurrentStep=1;ecmPickedFile=null;
+  gotoStep(1);
+  document.getElementById('ecm-doctype').value='';
+  document.getElementById('ecm-remark').value='';
+  document.getElementById('ecm-spv-id').value='';
+  document.getElementById('ecm-spv-pw').value='';
+  document.getElementById('ecm-file-input').value='';
+  resetPickUI();
+  renderQueue();
+  resetBioUI();
+}
+
+function resetPickUI(){
+  var row=document.getElementById('ecm-upload-row');
+  row.classList.remove('has-file');
+  document.getElementById('ecm-pick-text').textContent='Click to select file';
+  document.getElementById('ecm-pick-hint').style.display='';
+  document.getElementById('ecm-pick-lbl').textContent='Browse File';
+  ecmPickedFile=null;
+}
+
+function resetBioUI(){
+  var bw=document.getElementById('ecm-bio-wrap');
+  bw.classList.remove('ok2');bw.style.opacity='1';
+  document.getElementById('ecm-bio-circle').textContent='\u25cf';
+  document.getElementById('ecm-bio-circle').style.background='#e8e8e7';
+  document.getElementById('ecm-bio-circle').style.color='#797979';
+  document.getElementById('ecm-bio-text').innerHTML='Tap to scan Fingerprint';
+  ecmBioOk=false;
+}
+
+/* pick file */
+function handleEcmFilePick(inp){
+  if(!inp.files||!inp.files[0])return;
+  ecmPickedFile=inp.files[0];
+  var row=document.getElementById('ecm-upload-row');
+  row.classList.add('has-file');
+  document.getElementById('ecm-pick-text').textContent=ecmPickedFile.name;
+  document.getElementById('ecm-pick-hint').style.display='none';
+  document.getElementById('ecm-pick-lbl').textContent='Change';
+}
+
+/* add one entry to queue */
+function addToQueue(){
+  var dt=document.getElementById('ecm-doctype').value;
+  if(!dt){alert('Please select a Document Type first.');return;}
+  if(!ecmPickedFile){alert('Please select a file first.');return;}
+  // create persistent object URL
+  var objUrl = URL.createObjectURL(ecmPickedFile);
+  ecmQueue.push({
+    type: dt,
+    file: ecmPickedFile,
+    remark: document.getElementById('ecm-remark').value||dt,
+    verified: false,
+    objectUrl: objUrl
+  });
+  // reset form for next doc
+  document.getElementById('ecm-doctype').value='';
+  document.getElementById('ecm-remark').value='';
+  document.getElementById('ecm-file-input').value='';
+  resetPickUI();
+  renderQueue();
+}
+
+/* remove from queue */
+function removeFromQueue(idx){
+  if(ecmQueue[idx]&&ecmQueue[idx].objectUrl)URL.revokeObjectURL(ecmQueue[idx].objectUrl);
+  ecmQueue.splice(idx,1);
+  renderQueue();
+}
+
+/* render queue list */
+function renderQueue(){
+  var list=document.getElementById('queue-list');
+  var empty=document.getElementById('queue-empty');
+  var badge=document.getElementById('queue-count-badge');
+  var hint=document.getElementById('step1-hint');
+  var allHint=document.getElementById('all-verified-hint');
+  var btnNext=document.getElementById('ecm-btn-next');
+  var vcEl=document.getElementById('verified-count');
+  var vnEl=document.getElementById('verified-num');
+  var tnEl=document.getElementById('total-num');
+
+  badge.textContent=ecmQueue.length+' documents';
+
+  if(ecmQueue.length===0){
+    empty.style.display='';
+    hint.style.display='none';
+    allHint.style.display='none';
+    vcEl.style.display='none';
+    btnNext.disabled=true;
+    Array.from(list.querySelectorAll('.queue-item')).forEach(function(el){el.remove();});
+    return;
+  }
+
+  var verifiedCount = ecmQueue.filter(function(d){return d.verified;}).length;
+  var allVerified = verifiedCount === ecmQueue.length;
+
+  vcEl.style.display='';
+  vnEl.textContent=verifiedCount;
+  tnEl.textContent=ecmQueue.length;
+  empty.style.display='none';
+  hint.style.display=allVerified?'none':'flex';
+  allHint.style.display=allVerified?'flex':'none';
+  btnNext.disabled=!allVerified;
+
+  // rebuild items
+  Array.from(list.querySelectorAll('.queue-item')).forEach(function(el){el.remove();});
+  ecmQueue.forEach(function(doc,i){
+    var item=document.createElement('div');
+    item.className='queue-item'+(doc.verified?' verified':'');
+    item.innerHTML=
+      '<div class="queue-item-num">'+(i+1)+'</div>'
+      +'<div class="queue-item-info">'
+        +'<div class="queue-item-type">'+doc.type+(doc.verified?' <span style="color:#027005;font-size:10px">✓ Verified</span>':'')+'</div>'
+        +'<div class="queue-item-file">&#128196; '+doc.file.name+' &nbsp;<span style="color:#b0b0b0;font-size:10.5px">'+Math.round(doc.file.size/1024)+' KB</span></div>'
+        +(doc.remark&&doc.remark!==doc.type?'<div class="queue-item-remark">'+doc.remark+'</div>':'')
+      +'</div>'
+      +'<button class="queue-preview-btn'+(doc.verified?' previewed':'')+'" onclick="openPreview('+i+',\'queue\')">'
+        +(doc.verified?'&#128065; Re-preview':'&#128065; Preview')
+      +'</button>'
+      +'<button class="queue-del" title="Remove" onclick="removeFromQueue('+i+')">&#10005;</button>';
+    list.appendChild(item);
+  });
+}
+
+/* proceed to step 2 */
+function ecmGoStep2(){
+  if(ecmQueue.length===0)return;
+  var unverified = ecmQueue.filter(function(d){return !d.verified;});
+  if(unverified.length>0){
+    alert('Please preview and verify all documents before proceeding to authorisation.');
+    return;
+  }
+  // build auth summary
+  var summaryList=document.getElementById('auth-summary-list');
+  summaryList.innerHTML='';
+  ecmQueue.forEach(function(doc,i){
+    var row=document.createElement('div');
+    row.className='auth-summary-item';
+    row.innerHTML=
+      '<span style="color:#ffe27a;font-size:10px;flex-shrink:0">&#9679;</span>'
+      +' <b style="color:#ffe27a;flex-shrink:0">'+(i+1)+'.</b>'
+      +'&nbsp;<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+doc.type+'&nbsp;<span style="color:#4a7783;font-size:11px">('+doc.file.name+')</span></span>'
+      +'<button class="auth-preview-btn ok" onclick="openPreview('+i+',\'auth\')">&#128065; Preview</button>';
+    summaryList.appendChild(row);
+  });
+  gotoStep(2);
+}
+
+/* ── ECM ROW PREVIEW (static / already-uploaded docs) ── */
+/* ─────────────────────────────────────────
+   SHARED PDF.js RENDERER
+   ───────────────────────────────────────── */
+function loadPdfJs(cb){
+  if(window['pdfjs-dist/build/pdf']){ cb(); return; }
+  var s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  s.onload=cb;
+  s.onerror=function(){ cb(new Error('pdf.js load failed')); };
+  document.head.appendChild(s);
+}
+
+/* Render file (File object or ArrayBuffer) into a container element */
+function renderFileIntoBody(fileOrBuffer, ext, container, onDone){
+  var isImg = ['jpg','jpeg','png','gif','webp','bmp','tiff','tif'].indexOf(ext)>-1;
+  container.innerHTML='';
+
+  if(isImg){
+    container.style.background='#111';
+    container.style.alignItems='center';
+    container.style.justifyContent='center';
+    var reader=new FileReader();
+    reader.onload=function(e){
+      var img=document.createElement('img');
+      img.src=e.target.result;
+      img.style.cssText='max-width:100%;max-height:500px;object-fit:contain;display:block;border-radius:4px;box-shadow:0 4px 20px rgba(0,0,0,.5)';
+      container.appendChild(img);
+      if(onDone) onDone();
+    };
+    reader.readAsDataURL(fileOrBuffer instanceof File ? fileOrBuffer : new Blob([fileOrBuffer]));
+
+  } else if(ext==='pdf'){
+    container.style.background='#525659';
+    container.style.alignItems='flex-start';
+    container.style.justifyContent='center';
+    container.innerHTML='<div style="color:#ccc;padding:32px;font-size:13px;display:flex;gap:10px;align-items:center"><span style="font-size:20px">⏳</span> Memuat PDF...</div>';
+
+    var readBuffer = function(buf){
+      loadPdfJs(function(err){
+        if(err){ container.innerHTML='<div style="color:#f88;padding:32px;font-size:13px">Gagal memuat PDF viewer.</div>'; return; }
+        var pdfjsLib=window['pdfjs-dist/build/pdf'];
+        pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise.then(function(pdf){
+          container.innerHTML='';
+          container.style.cssText='flex:1;overflow-y:auto;background:#525659;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px;min-height:260px';
+          for(var p=1;p<=pdf.numPages;p++){
+            (function(pageNum){
+              pdf.getPage(pageNum).then(function(page){
+                var scale=Math.min((container.clientWidth-32)/page.getViewport({scale:1}).width,2)||1.2;
+                var vp=page.getViewport({scale:scale});
+                var canvas=document.createElement('canvas');
+                canvas.width=vp.width; canvas.height=vp.height;
+                canvas.style.cssText='display:block;box-shadow:0 2px 12px rgba(0,0,0,.5);border-radius:2px;background:#fff;max-width:100%';
+                container.appendChild(canvas);
+                page.render({canvasContext:canvas.getContext('2d'),viewport:vp});
+              });
+            })(p);
+          }
+          if(onDone) onDone();
+        }).catch(function(e){
+          container.innerHTML='<div style="color:#f88;padding:32px;font-size:13px">Gagal render PDF: '+e.message+'</div>';
+        });
+      });
+    };
+
+    if(fileOrBuffer instanceof File){
+      var r=new FileReader(); r.onload=function(e){ readBuffer(e.target.result); }; r.readAsArrayBuffer(fileOrBuffer);
+    } else {
+      readBuffer(fileOrBuffer);
+    }
+
+  } else {
+    container.style.background='#1a1a2e';
+    container.innerHTML='<div style="text-align:center;padding:32px;color:#a8c4d8">'
+      +'<div style="font-size:48px;margin-bottom:12px">📄</div>'
+      +'<div style="font-size:12.5px">Format <b>.'+ext+'</b> tidak dapat di-preview.<br>Silakan download untuk membuka.</div>'
+      +'</div>';
+    if(onDone) onDone();
+  }
+}
+
+/* ─────────────────────────────────────────
+   ECM ROW PREVIEW (static & dynamic rows)
+   ───────────────────────────────────────── */
+var erpCurrentFile = null;
+var erpCurrentFileName = '';
+var erpCurrentMeta = {};
+
+function openEcmRowPreview(docType, fileName, fileExt, remarks, dateModified, fileOrUrl){
+  erpCurrentFile = fileOrUrl || null;
+  erpCurrentFileName = fileName;
+  erpCurrentMeta = {docType: docType, remarks: remarks, date: dateModified};
+
+  document.getElementById('erp-title').textContent = docType;
+  document.getElementById('erp-tag').textContent = fileExt.toUpperCase();
+  document.getElementById('erp-doctype').textContent = docType;
+  document.getElementById('erp-file').textContent = fileName;
+  document.getElementById('erp-remarks').textContent = remarks;
+  document.getElementById('erp-date').textContent = dateModified;
+
+  var body = document.getElementById('erp-body');
+  body.innerHTML='';
+
+  if(fileOrUrl instanceof File){
+    // Uploaded file — render preview langsung
+    var ext = fileName.split('.').pop().toLowerCase();
+    renderFileIntoBody(fileOrUrl, ext, body, null);
+  } else if(typeof fileOrUrl==='string' && fileOrUrl){
+    var ext2 = fileName.split('.').pop().toLowerCase();
+    fetch(fileOrUrl).then(function(r){return r.blob();}).then(function(blob){
+      var f = new File([blob], fileName);
+      erpCurrentFile = f;
+      renderFileIntoBody(f, ext2, body, null);
+    }).catch(function(){ erpShowPlaceholder(body, fileName); });
+  } else {
+    // Static ECM row — tampilkan placeholder
+    erpShowPlaceholder(body, fileName);
+  }
+
+  document.getElementById('mod-ecm-row-prev').classList.add('show');
+}
+
+function erpShowPlaceholder(body, fileName){
+  body.style.cssText='flex:1;min-height:260px;overflow:auto;background:#1a1a2e;padding:0;display:flex;align-items:center;justify-content:center';
+  body.innerHTML='<div style="text-align:center;padding:28px 24px">'
+    +'<div style="font-size:52px;margin-bottom:14px">📄</div>'
+    +'<div style="font-size:13px;color:#a8c4d8;font-weight:600;margin-bottom:8px">'+fileName+'</div>'
+    +'<div style="font-size:11.5px;color:#6a8aa8;max-width:320px;line-height:1.7;margin:0 auto 18px">'
+    +'File tersimpan di sistem ECM. Klik <b style="color:#ffe27a">Download</b> untuk mengunduh dokumen receipt.</div>'
+    +'<div style="display:inline-flex;align-items:center;gap:8px;padding:8px 16px;background:rgba(2,202,6,.15);border:1px solid rgba(2,202,6,.4);border-radius:8px">'
+    +'<span style="color:#02ca06">&#10003;</span>'
+    +'<span style="font-size:12px;color:#02ca06;font-weight:600">Completed &amp; Verified in ECM</span>'
+    +'</div></div>';
+}
+
+function erpDownload(){
+  if(erpCurrentFile instanceof File){
+    // Download file asli yang sudah diupload
+    var url = URL.createObjectURL(erpCurrentFile);
+    var a = document.createElement('a');
+    a.href = url; a.download = erpCurrentFileName;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 500);
+  } else {
+    // Static ECM row — generate receipt HTML
+    var m = erpCurrentMeta;
+    var now = new Date();
+    var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var pad = function(x){ return String(x).padStart(2,'0'); };
+    var genDate = pad(now.getDate())+' '+months[now.getMonth()]+' '+now.getFullYear()+', '+pad(now.getHours())+':'+pad(now.getMinutes());
+    var html = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">'
+      +'<title>ECM Receipt — '+erpCurrentFileName+'</title>'
+      +'<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,sans-serif;font-size:13px;color:#111;padding:40px;background:#fff}'
+      +'.header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0f2741;padding-bottom:14px;margin-bottom:24px}'
+      +'.logo{font-size:22px;font-weight:700;color:#0f2741}.logo span{color:#9b7802}'
+      +'.sub{font-size:11px;color:#555;margin-top:2px}'
+      +'.meta{text-align:right;font-size:11px;color:#555;line-height:1.8}'
+      +'.card{border:1.5px solid #e8e8e7;border-radius:10px;padding:24px;margin-bottom:20px}'
+      +'.card-title{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#9b7802;margin-bottom:16px}'
+      +'.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}'
+      +'.field label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#9b7802;display:block;margin-bottom:4px}'
+      +'.field span{font-size:13px;color:#0f2741;font-weight:600}'
+      +'.badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:#d6f5d6;border:1px solid #b3e8b3;border-radius:8px;font-size:12px;font-weight:600;color:#027005;margin-top:16px}'
+      +'.footer{border-top:1.5px solid #e8e8e7;padding-top:12px;margin-top:24px;font-size:10px;color:#aaa;display:flex;justify-content:space-between}'
+      +'</style></head><body>'
+      +'<div class="header"><div><div class="logo">D<span>cif</span></div><div class="sub">Digital Customer Information File — Maybank Indonesia</div></div>'
+      +'<div class="meta"><b>ECM DOCUMENT RECEIPT</b><br>Generated: '+genDate+'<br>CIF: 1234567890 — Budi Santoso</div></div>'
+      +'<div class="card"><div class="card-title">Document Information</div>'
+      +'<div class="grid">'
+      +'<div class="field"><label>Document Type</label><span>'+m.docType+'</span></div>'
+      +'<div class="field"><label>File Name</label><span>'+erpCurrentFileName+'</span></div>'
+      +'<div class="field"><label>Remarks</label><span>'+(m.remarks||'—')+'</span></div>'
+      +'<div class="field"><label>Date Modified</label><span>'+m.date+'</span></div>'
+      +'</div><div class="badge">&#10003; Completed &amp; Verified in ECM</div></div>'
+      +'<div class="footer"><span>Dcif — Maybank Digital Customer Information File</span><span>'+genDate+'</span></div>'
+      +'</body></html>';
+    var blob = new Blob([html], {type:'text/html'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'ECM_Receipt_'+m.docType.replace(/[^a-zA-Z0-9]/g,'_')+'.html';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 500);
+  }
+}
+
+function closeEcmRowPreview(){
+  document.getElementById('mod-ecm-row-prev').classList.remove('show');
+  document.getElementById('erp-body').innerHTML='';
+  erpCurrentFile = null;
+}
+
+function gotoStep(n){
+  ecmCurrentStep=n;
+  document.getElementById('ecm-panel-1').classList.toggle('active',n===1);
+  document.getElementById('ecm-panel-2').classList.toggle('active',n===2);
+  var snum1=document.getElementById('snum1'),slbl1=document.getElementById('slbl1');
+  var snum2=document.getElementById('snum2'),slbl2=document.getElementById('slbl2');
+  var sdiv=document.getElementById('sdiv');
+  if(n===1){
+    snum1.className='ecm-step-num active';slbl1.className='ecm-step-label active';
+    snum2.className='ecm-step-num idle';slbl2.className='ecm-step-label idle';
+    sdiv.classList.remove('filled');
+    document.getElementById('ecm-btn-cancel').textContent='Cancel';
+    document.getElementById('ecm-btn-next').style.display='';
+    document.getElementById('ecm-btn-submit').style.display='none';
+  } else {
+    snum1.className='ecm-step-num done';snum1.textContent='\u2713';slbl1.className='ecm-step-label done';
+    snum2.className='ecm-step-num active';slbl2.className='ecm-step-label active';
+    sdiv.classList.add('filled');
+    document.getElementById('ecm-btn-cancel').innerHTML='&#8592; Back';
+    document.getElementById('ecm-btn-next').style.display='none';
+    document.getElementById('ecm-btn-submit').style.display='';
+    resetBioUI();
+  }
+}
+
+/* ── QUEUE / AUTH PREVIEW ── */
+function openPreview(idx, source){
+  previewCtx = {idx:idx, source:source};
+  var doc = ecmQueue[idx];
+  var ext = doc.file.name.split('.').pop().toLowerCase();
+
+  document.getElementById('prev-title').textContent = doc.type;
+  document.getElementById('prev-tag').textContent = ext.toUpperCase();
+  document.getElementById('prev-fname').textContent = doc.file.name;
+  document.getElementById('prev-fsize').textContent = (doc.file.size/1024).toFixed(1)+' KB';
+  document.getElementById('prev-ftype').textContent = doc.type;
+  document.getElementById('prev-fremark').textContent = doc.remark||'—';
+
+  var okBadge = document.getElementById('prev-ok-badge');
+  okBadge.style.display = doc.verified ? 'flex' : 'none';
+
+  var body = document.getElementById('prev-body');
+  body.innerHTML='';
+  body.style.cssText='flex:1;overflow:auto;background:#525659;padding:0;display:flex;align-items:flex-start;justify-content:center;min-height:300px';
+
+  renderFileIntoBody(doc.file, ext, body, null);
+  document.getElementById('mod-preview').classList.add('show');
+}
+
+function closePreview(){
+  document.getElementById('mod-preview').classList.remove('show');
+  document.getElementById('prev-body').innerHTML='';
+  previewCtx = null;
+}
+
+function markPreviewOk(){
+  if(previewCtx===null)return;
+  ecmQueue[previewCtx.idx].verified = true;
+  closePreview();
+  // if we came from queue view, re-render queue
+  if(previewCtx===null||previewCtx.source==='queue'||previewCtx.source==='auth'){
+    renderQueue();
+    // also refresh auth summary if on step 2
+    if(ecmCurrentStep===2){
+      // update the specific button in auth summary
+      var btns = document.querySelectorAll('#auth-summary-list .auth-preview-btn');
+      if(btns[previewCtx && previewCtx.idx]){
+        btns[previewCtx.idx].classList.add('ok');
+      }
+    }
+  }
+}
+
+/* biometric scan (optional) */
+function scanEcmBio(){
+  if(ecmBioOk)return;
+  var bw=document.getElementById('ecm-bio-wrap'),bc=document.getElementById('ecm-bio-circle'),bt=document.getElementById('ecm-bio-text');
+  bt.innerHTML='Scanning...';bw.style.opacity='.6';
+  setTimeout(function(){
+    ecmBioOk=true;bw.classList.add('ok2');bw.style.opacity='1';
+    bc.textContent='\u2713';bc.style.background='#b3f0b5';bc.style.color='#027005';
+    bt.innerHTML='Biometric verified ✓';bt.style.color='#027005';
+  },1400);
+}
+
+/* final submit — requires ID + password + biometric (mandatory) */
+function submitEcmBatch(){
+  var uid=document.getElementById('ecm-spv-id').value.trim();
+  var upw=document.getElementById('ecm-spv-pw').value.trim();
+  var btn=document.getElementById('ecm-btn-submit');
+  if(!uid||!upw||!ecmBioOk){
+    var msg = !uid||!upw ? 'Please complete ID and Password!' : 'Biometric (Fingerprint) is required!';
+    btn.textContent=msg; btn.style.background='#984906';
+    // highlight bio wrap if that's the missing part
+    if(uid&&upw&&!ecmBioOk){
+      var bw=document.getElementById('ecm-bio-wrap');
+      bw.style.borderColor='#c0392b'; bw.style.background='#fff0f0';
+      setTimeout(function(){bw.style.borderColor='';bw.style.background='';},2200);
+    }
+    setTimeout(function(){btn.innerHTML='\u2B06 Upload All Documents';btn.style.background='#02ca06';},2200);
+    return;
+  }
+  btn.textContent='Uploading '+ecmQueue.length+' documents...';btn.style.background='#4a7783';
+  setTimeout(function(){
+    var now=new Date();
+    var dd=String(now.getDate()).padStart(2,'0');
+    var mm=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][now.getMonth()];
+    var yy=now.getFullYear();
+    var dateStr=dd+' '+mm+' '+yy;
+    var tbody=document.getElementById('ecm-tbody');
+    var n=ecmQueue.length;
+    ecmQueue.forEach(function(doc){
+      var rowCount=tbody.querySelectorAll('tr').length+1;
+// Map to store File objects for ECM table rows after queue is cleared
+var ecmRowFiles = {};
+var ecmRowFileCounter = 0;
+
+      var docIdx = ecmRowFileCounter++;
+      ecmRowFiles[docIdx] = doc.file;
+      var tr=document.createElement('tr');
+      tr.innerHTML='<td>'+rowCount+'</td>'
+        +'<td>'+doc.type+'</td>'
+        +'<td><a href="#" class="ecm-link">'+doc.file.name+'</a></td>'
+        +'<td>'+doc.remark+'</td>'
+        +'<td><span class="ecm-status ecm-done">Completed</span></td>'
+        +'<td>'+dateStr+'</td>'
+        +'<td style="text-align:center"><button class="ecm-prev-btn" onclick="openEcmRowPreview(\''+doc.type.replace(/'/g,"\\'")+'\'  ,\''+doc.file.name.replace(/'/g,"\\'")+'\',\''+doc.file.name.split('.').pop().toUpperCase()+'\',\''+doc.remark.replace(/'/g,"\\'")+'\',\''+dateStr+'\',ecmRowFiles['+docIdx+'])">&#128065; Preview</button></td>';
+      tr.style.background='#edfaed';
+      tbody.appendChild(tr);
+      setTimeout(function(){tr.style.background='';},2500);
+    });
+    closeEcmAdd();
+    var toast=document.getElementById('ecm-toast');
+    document.getElementById('ecm-toast-main').textContent=n+' documents successfully uploaded to ECM';
+    document.getElementById('ecm-toast-sub').textContent='SPV Authorisation: '+uid+(ecmBioOk?' + Biometric':'')+' \u2014 '+dateStr;
+    toast.classList.add('show');
+    setTimeout(function(){toast.classList.remove('show');},5000);
+  },1800);
+}
+</script>
+</body>
+</html>
